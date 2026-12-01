@@ -12,6 +12,8 @@ const newRow = (from = {}) => ({
   key: nextKey++,
   serialNumber: '',
   brand: from.brand ?? '',
+  modelName: from.modelName ?? '',
+  voltage: from.voltage ?? '',
   capacityAh: from.capacityAh ?? '',
   purchaseCost: from.purchaseCost ?? '',
   warrantyMonths: from.warrantyMonths ?? '',
@@ -70,6 +72,7 @@ export default function AddBatteriesPage() {
       if (!serial) message = 'Enter the serial number.';
       else if (seen.has(serial)) message = 'This serial number is entered twice.';
       else if (!r.brand.trim()) message = 'Enter the brand.';
+      else if (r.voltage !== '' && !(wholeNumber(r.voltage, 1000) && Number(r.voltage) > 0)) message = 'Volts must be a whole number.';
       else if (r.purchaseCost === '' || !Number.isFinite(cost) || cost < 0) message = 'Enter the price.';
       else if (!wholeNumber(r.capacityAh, 10000)) message = 'Ah must be a whole number.';
       else if (!wholeNumber(r.warrantyMonths, 240)) message = 'Warranty must be whole months, up to 240.';
@@ -91,6 +94,8 @@ export default function AddBatteriesPage() {
         batteries: rows.map((r) => ({
           serialNumber: r.serialNumber.trim(),
           brand: r.brand.trim(),
+          modelName: r.modelName.trim() || null,
+          voltage: r.voltage === '' ? null : Number(r.voltage),
           capacityAh: r.capacityAh === '' ? null : Number(r.capacityAh),
           purchaseCost: Number(r.purchaseCost),
           warrantyMonths: r.warrantyMonths === '' ? null : Number(r.warrantyMonths),
@@ -153,12 +158,14 @@ export default function AddBatteriesPage() {
 
         <Card title={`Batteries (${rows.length})`} className="mt-4">
           <div className="scroll-shadow-x relative overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="w-full min-w-[52rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-steel-200">
                   <th className={th}>#</th>
                   <th className={th}>Serial no. {req}</th>
                   <th className={th}>Brand {req}</th>
+                  <th className={th}>Model</th>
+                  <th className={th}>Volts</th>
                   <th className={th}>Ah</th>
                   <th className={th}>Price {req}</th>
                   <th className={th}>Warranty (months)</th>
@@ -178,6 +185,12 @@ export default function AddBatteriesPage() {
                       </td>
                       <td className="px-2 py-2">
                         <input aria-label={`Battery ${index + 1} brand`} className={`${cell} ${border}`} maxLength={100} placeholder="e.g. Exide" value={r.brand} onChange={(e) => setCell(r.key, 'brand', e.target.value)} />
+                      </td>
+                      <td className="px-2 py-2">
+                        <input aria-label={`Battery ${index + 1} model`} className={`${cell} border-steel-200`} maxLength={100} placeholder="e.g. Xpress 150" value={r.modelName} onChange={(e) => setCell(r.key, 'modelName', e.target.value)} />
+                      </td>
+                      <td className="w-20 px-2 py-2">
+                        <input aria-label={`Battery ${index + 1} volts`} type="number" min="1" step="1" inputMode="numeric" placeholder="12" className={`${cell} border-steel-200`} value={r.voltage} onChange={(e) => setCell(r.key, 'voltage', e.target.value)} />
                       </td>
                       <td className="w-20 px-2 py-2">
                         <input aria-label={`Battery ${index + 1} Ah`} type="number" min="1" step="1" inputMode="numeric" className={`${cell} border-steel-200`} value={r.capacityAh} onChange={(e) => setCell(r.key, 'capacityAh', e.target.value)} />
@@ -205,7 +218,7 @@ export default function AddBatteriesPage() {
             <Button size="sm" variant="secondary" onClick={addRow} disabled={rows.length >= 50}>
               + Add another battery
             </Button>
-            <span className="text-xs text-steel-500">A new row copies the brand, Ah, price and warranty from the row above.</span>
+            <span className="text-xs text-steel-500">A new row copies the brand, model, volts, Ah, price and warranty from the row above.</span>
           </div>
         </Card>
 

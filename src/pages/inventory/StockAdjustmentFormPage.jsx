@@ -6,7 +6,8 @@ import { useAuth } from '../../context/AuthContext';
 import useItemIdsInStock from '../../hooks/useItemIdsInStock';
 import { todayDateOnly } from '../../config/fuel';
 
-const EMPTY_LINE = { itemId: '', countedQuantity: '' };
+// systemQuantity is what the system showed for this item when it was picked; the server checks it is still the same.
+const EMPTY_LINE = { itemId: '', countedQuantity: '', systemQuantity: null, unitCost: '' };
 
 function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRemove }) {
   const [currentQuantity, setCurrentQuantity] = useState(null);
@@ -20,7 +21,10 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
     stockApi
       .balances({ itemId: line.itemId, siteId: siteId || undefined, limit: 1 })
       .then((response) => {
-        if (!cancelled) setCurrentQuantity(response.data[0]?.quantityOnHand ?? 0);
+        if (cancelled) return;
+        const shown = response.data[0]?.quantityOnHand ?? 0;
+        setCurrentQuantity(shown);
+        onChange(index, 'systemQuantity', shown);
       })
       .catch(() => {
         if (!cancelled) setCurrentQuantity(null);
@@ -28,7 +32,13 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
     return () => {
       cancelled = true;
     };
+    // Only a new item or site needs a new lookup.
   }, [line.itemId, siteId]);
+
+  const counted = line.countedQuantity === '' ? null : Number(line.countedQuantity);
+  const difference = counted != null && currentQuantity != null ? Math.round((counted - currentQuantity) * 1000) / 1000 : null;
+  // A rate is needed only for stock found of an item this site holds none of, and only if it never came here.
+  const mayNeedRate = currentQuantity === 0 && counted > 0;
 
   function update(field) {
     return (event) => onChange(index, field, event.target.value);
@@ -55,7 +65,11 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
         <Field
           label="Counted quantity"
           required
-          hint={currentQuantity != null ? `System currently shows ${currentQuantity.toLocaleString()}.` : undefined}
+          hint={
+            currentQuantity != null
+              ? `System shows ${currentQuantity.toLocaleString()}${difference ? ` · difference ${difference > 0 ? '+' : ''}${difference.toLocaleString()}` : ''}`
+              : undefined
+          }
         >
           {({ id: fieldId, invalid, describedBy }) => (
             <Input
@@ -72,6 +86,16 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
           )}
         </Field>
       </div>
+
+      {mayNeedRate && (
+        <div className="sm:w-1/2 sm:pr-2">
+          <Field label="Rate (incl. GST)" hint="Only needed if this item has never been at this site. Otherwise this site's own rate is used.">
+            {({ id: fieldId, invalid, describedBy }) => (
+              <Input id={fieldId} invalid={invalid} describedBy={describedBy} type="number" min={0} step="any" inputMode="decimal" value={line.unitCost} onChange={update('unitCost')} />
+            )}
+          </Field>
+        </div>
+      )}
 
       {canRemove && (
         <button type="button" className="mt-1 text-sm font-semibold text-danger-600 hover:underline" onClick={() => onRemove(index)}>
@@ -95,7 +119,11 @@ export default function StockAdjustmentFormPage() {
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const itemIdsInStock = useItemIdsInStock(picksSite ? form.siteId : String(user?.siteId ?? ''));
-  const itemsInStock = useMemo(() => items.filter((it) => itemIdsInStock.has(it.id)), [items, itemIdsInStock]);
+  // Items this site holds come first; any other item can be counted too, for stock found that the system doesn't show.
+  const itemsInStock = useMemo(
+    () => [...items.filter((it) => itemIdsInStock.has(it.id)), ...items.filter((it) => !itemIdsInStock.has(it.id))],
+    [items, itemIdsInStock]
+  );
 
   useEffect(() => {
     listAll(itemsApi.list).then((r) => setItems(r.data)).catch(() => setItems([]));
@@ -110,7 +138,8 @@ export default function StockAdjustmentFormPage() {
   }
 
   function updateLine(index, field, value) {
-    setLines((current) => current.map((line, i) => (i === index ? { ...line, [field]: value } : line)));
+    // A new item forgets the old item's system quantity until its own has been looked up.
+    setLines((current) => current.map((line, i) => (i === index ? { ...line, [field]: value, ...(field === 'itemId' ? { systemQuantity: null, unitCost: '' } : {}) } : line)));
   }
 
   function addLine() {
@@ -147,6 +176,8 @@ export default function StockAdjustmentFormPage() {
       items: filledLines.map((line) => ({
         itemId: Number(line.itemId),
         countedQuantity: Number(line.countedQuantity),
+        ...(line.systemQuantity != null ? { systemQuantity: Number(line.systemQuantity) } : {}),
+        ...(line.unitCost !== '' ? { unitCost: Number(line.unitCost) } : {}),
       })),
     };
 
@@ -164,7 +195,7 @@ export default function StockAdjustmentFormPage() {
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
         <h1 className="text-xl font-semibold text-steel-900">New stock adjustment</h1>
-        <p className="mt-1 text-steel-500">Enter what was physically counted — the system quantity is looked up automatically.</p>
+        <p className="mt-1 text-steel-500">Enter what was physically counted. The system quantity is shown for each item and checked again when you save.</p>
       </div>
 
       <Card>
@@ -189,7 +220,7 @@ export default function StockAdjustmentFormPage() {
 
             <Field label="Adjustment date" required>
               {({ id: fieldId, invalid, describedBy }) => (
-                <Input id={fieldId} invalid={invalid} describedBy={describedBy} type="date" value={form.adjustmentDate} onChange={updateForm('adjustmentDate')} required />
+                <Input id={fieldId} invalid={invalid} describedBy={describedBy} type="date" max={todayDateOnly()} value={form.adjustmentDate} onChange={updateForm('adjustmentDate')} required />
               )}
             </Field>
 

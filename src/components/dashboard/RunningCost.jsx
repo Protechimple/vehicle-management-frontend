@@ -1,4 +1,8 @@
+import { useEffect, useRef } from 'react';
 import DashboardCard from './DashboardCard';
+import { monthName, periodLabel, shortPeriodLabel } from './period';
+
+export { monthName };
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const rupeesCompact = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
@@ -13,23 +17,36 @@ function formatLitres(value) {
   return `${numberFormat.format(value)} L`;
 }
 
-export function monthName(key, style = 'short') {
-  const [year, month] = key.split('-').map(Number);
-  const date = new Date(year, month - 1, 1);
-  if (style === 'long') return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-  if (style === 'month') return date.toLocaleDateString('en-IN', { month: 'long' });
-  if (style === 'shortYear') return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-  return date.toLocaleDateString('en-US', { month: 'short' });
-}
+// Visible bars: every bar is a sixth of the chart's width, whatever the period, so a longer period scrolls sideways
+// instead of squeezing its bars.
+const VISIBLE_BARS = 6;
 
-function TrendChart({ trend, selected, onSelect }) {
+// Bars inside the Dashboard's period are highlighted; clicking a bar makes that month the period.
+function TrendChart({ trend, range, onSelect }) {
+  const scrollerRef = useRef(null);
   const max = Math.max(...trend.map((m) => m.fuel + m.parts), 0);
   const grow = (value) => ({ flex: `${value} 1 0px` });
+  const first = trend[0]?.month;
+  const last = trend[trend.length - 1]?.month;
+
+  // The chart ends with the period's last month: start scrolled to it, with earlier months to the left (the scrollbar
+  // is always shown, so it is plain that there are more).
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+  }, [first, last]);
 
   return (
-    <div className="flex min-w-0 flex-1 gap-0.5 @lg:gap-1.5">
+    <div
+      ref={scrollerRef}
+      className="grid min-w-0 flex-1 grid-flow-col gap-(--bar-gap) overflow-x-auto overscroll-x-contain [--bar-gap:0.125rem] @lg:[--bar-gap:0.375rem] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-steel-300 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-steel-100"
+      style={{
+        gridAutoColumns: `calc((100% - ${VISIBLE_BARS - 1} * var(--bar-gap)) / ${VISIBLE_BARS})`,
+        paddingBottom: trend.length > VISIBLE_BARS ? '0.25rem' : undefined,
+      }}
+    >
       {trend.map((m) => {
-        const isSelected = m.month === selected;
+        const isSelected = m.month >= range.from && m.month <= range.to;
         const barTone = isSelected ? '' : 'opacity-45 group-hover:opacity-70';
         return (
           <button
@@ -39,7 +56,7 @@ function TrendChart({ trend, selected, onSelect }) {
             aria-pressed={isSelected}
             aria-label={`${monthName(m.month, 'long')}: ${rupees.format(m.total)}`}
             title={`${monthName(m.month, 'long')} · ${rupees.format(m.total)}`}
-            className={`group flex min-w-0 flex-1 flex-col rounded px-1 pt-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none ${
+            className={`group flex min-w-0 flex-col rounded px-1 pt-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none ${
               isSelected ? 'bg-brand-50' : 'hover:bg-steel-50'
             }`}
           >
@@ -85,15 +102,24 @@ function LegendItem({ color, label, value }) {
   );
 }
 
-export function RunningCostCard({ trend, selected, onSelect, showFuel = true, showParts = true, className = '' }) {
-  const month = trend.find((m) => m.month === selected) ?? trend[trend.length - 1];
+// Totals of the months in the period, from the chart's month-by-month rows.
+export function periodTotals(trend, range) {
+  const keys = ['fuel', 'parts', 'total', 'fuelLitres', 'fills', 'issues', 'purchases', 'fuelBought', 'fuelBoughtLitres'];
+  const totals = Object.fromEntries(keys.map((k) => [k, 0]));
+  for (const m of trend) if (m.month >= range.from && m.month <= range.to) for (const k of keys) totals[k] += m[k];
+  return totals;
+}
+
+export function RunningCostCard({ trend, range, onSelect, showFuel = true, showParts = true, className = '' }) {
+  const month = periodTotals(trend, range);
   const what = [showFuel && 'fuel', showParts && 'parts'].filter(Boolean).join(' + ');
+  const shownMonths = { from: trend[0].month, to: trend[trend.length - 1].month };
 
   return (
-    <DashboardCard title="Fleet running cost" aside="Last 6 months" className={`@container ${className}`}>
+    <DashboardCard title="Fleet running cost" aside={periodLabel(shownMonths)} className={`@container ${className}`}>
       <div className="grid flex-1 gap-x-4 gap-y-3 @sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <p className="text-xs text-steel-500">{monthName(month.month, 'shortYear')} · {what}</p>
+          <p className="text-xs text-steel-500">{range.from === range.to ? monthName(range.from, 'shortYear') : periodLabel(range)} · <span className="whitespace-nowrap">{what}</span></p>
           <p className="truncate text-xl font-semibold tracking-tight text-steel-900 tabular-nums">{rupees.format(month.total)}</p>
           <dl className="mt-2 grid gap-1 text-xs">
             {showFuel && <LegendItem color={FUEL_SELECTED_COLOR} label="Fuel" value={rupees.format(month.fuel)} />}
@@ -101,7 +127,7 @@ export function RunningCostCard({ trend, selected, onSelect, showFuel = true, sh
           </dl>
         </div>
         <div className="flex min-h-36 min-w-0">
-          <TrendChart trend={trend} selected={month.month} onSelect={onSelect} />
+          <TrendChart trend={trend} range={range} onSelect={onSelect} />
         </div>
       </div>
     </DashboardCard>
@@ -118,9 +144,10 @@ function UsageFigure({ label, value, detail }) {
   );
 }
 
-export function UsageCard({ month, showFuel = true, showParts = true, className = '' }) {
+// What was used and bought in the period: `month` holds the period's totals (see periodTotals).
+export function UsageCard({ month, range, showFuel = true, showParts = true, className = '' }) {
   return (
-    <DashboardCard title={`${monthName(month.month, 'month')} usage`} className={`@container ${className}`}>
+    <DashboardCard title={`${shortPeriodLabel(range)} usage`} className={`@container ${className}`}>
       <dl className="flex flex-1 flex-col divide-y divide-steel-100 @lg:grid @lg:grid-cols-4 @lg:gap-x-4 @lg:divide-y-0">
         {showFuel && <UsageFigure label="Fuel used" value={formatLitres(month.fuelLitres)} detail={`${month.fills} fills`} />}
         {showParts && <UsageFigure label="Parts used" value={rupees.format(month.parts)} detail={`${month.issues} issues`} />}

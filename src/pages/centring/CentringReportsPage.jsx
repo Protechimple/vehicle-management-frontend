@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { centringApi } from '../../api/client';
 import { Alert, Input, Select, Spinner, Table } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
-import { useCentringSites } from '../../components/centring/centringCommon';
+import { formatQuantity, useCentringSites } from '../../components/centring/centringCommon';
 import { formatCurrency, formatDateOnly } from '../../config/fuel';
 
 const money = (value, strong = false) =>
@@ -10,7 +11,7 @@ const money = (value, strong = false) =>
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid gap-4 rounded border border-steel-200 bg-surface px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mb-4 grid gap-4 rounded border border-steel-200 bg-surface px-5 py-4 sm:grid-cols-2 lg:grid-cols-5">
       {items.map(([label, value, detail]) => (
         <div key={label}>
           <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
@@ -21,6 +22,16 @@ function Summary({ items }) {
     </dl>
   );
 }
+
+const SITE_FIELDS = [
+  ['openingValue', 'Opening value'],
+  ['purchased', 'Purchased'],
+  ['received', 'Received'],
+  ['dispatched', 'Dispatched'],
+  ['scrapped', 'Scrapped'],
+  ['netLoss', 'Lost / adjusted'],
+  ['closingValue', 'Closing value'],
+];
 
 export default function CentringReportsPage() {
   const sites = useCentringSites();
@@ -42,15 +53,47 @@ export default function CentringReportsPage() {
 
   const set = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }));
   const period = filters.dateFrom || filters.dateTo ? 'In the chosen period' : 'All time';
+  const openingDetail = filters.dateFrom ? `Held at the sites before ${formatDateOnly(filters.dateFrom)}` : 'Choose a From date to see it';
+  const closingDetail = filters.dateTo ? `Held at the sites on ${formatDateOnly(filters.dateTo)}` : 'Held at the sites today';
 
   const siteColumns = [
     { key: 'site', label: 'Site', render: (r) => <span className={r.isTotal ? 'font-semibold text-steel-900' : 'whitespace-nowrap'}>{r.siteName}</span> },
-    { key: 'purchased', label: 'Purchased', align: 'right', render: (r) => money(r.purchased, r.isTotal) },
-    { key: 'issued', label: 'Issued', align: 'right', render: (r) => money(r.issued, r.isTotal) },
-    { key: 'transferIn', label: 'Transfer in', align: 'right', render: (r) => money(r.transferIn, r.isTotal) },
-    { key: 'transferOut', label: 'Transfer out', align: 'right', render: (r) => money(r.transferOut, r.isTotal) },
-    { key: 'netLoss', label: 'Lost / damaged', align: 'right', render: (r) => money(r.netLoss, r.isTotal) },
-    { key: 'stockValue', label: 'Stock value now', align: 'right', render: (r) => money(r.stockValue, true) },
+    ...SITE_FIELDS.map(([key, label]) => ({ key, label, align: 'right', render: (r) => money(r[key], r.isTotal || key === 'closingValue') })),
+  ];
+  const scrapColumns = [
+    { key: 'site', label: 'Site', render: (r) => <span className={r.isTotal ? 'font-semibold text-steel-900' : 'whitespace-nowrap'}>{r.siteName}</span> },
+    { key: 'entries', label: 'Scrap entries', align: 'right', render: (r) => <span className="tabular-nums">{r.entries}</span> },
+    { key: 'cost', label: 'Cost written off', align: 'right', render: (r) => money(r.cost, r.isTotal) },
+    { key: 'scrapValue', label: 'Scrap value', align: 'right', render: (r) => money(r.scrapValue, r.isTotal) },
+    { key: 'loss', label: 'Loss', align: 'right', render: (r) => money(r.loss, true) },
+  ];
+  const missingColumns = [
+    {
+      key: 'reference',
+      label: 'Dispatch',
+      render: (m) => (
+        <Link to={`/centring/movements/${m.entryId}`} className="font-semibold whitespace-nowrap text-brand-600 hover:underline">
+          {m.entryNumber}
+        </Link>
+      ),
+    },
+    { key: 'route', label: 'From → To', render: (m) => <span className="block max-w-56 min-w-28 whitespace-normal">{`${m.fromSiteName} → ${m.toSiteName}`}</span> },
+    { key: 'item', label: 'Item', render: (m) => <span className="block max-w-48 min-w-24 whitespace-normal">{m.itemName}</span> },
+    { key: 'short', label: 'Short', align: 'right', render: (m) => <span className="whitespace-nowrap tabular-nums">{formatQuantity(m.shortQuantity, m.unit)}</span> },
+    {
+      key: 'missing',
+      label: 'Still missing',
+      align: 'right',
+      render: (m) => (
+        <div className="flex flex-col items-end whitespace-nowrap tabular-nums">
+          {m.missingQuantity > 0 ? <span className="font-semibold text-danger-600">{formatQuantity(m.missingQuantity, m.unit)}</span> : <span className="text-steel-400">—</span>}
+          {m.foundQuantity > 0 && <span className="text-xs text-success-600">{formatQuantity(m.foundQuantity, m.unit)} found later</span>}
+        </div>
+      ),
+    },
+    { key: 'value', label: 'Value', align: 'right', render: (m) => money(m.missingValue) },
+    { key: 'vehicle', label: 'Vehicle', render: (m) => <span className="block max-w-36 min-w-20 text-sm whitespace-normal text-steel-700">{[m.vehicleLabel, m.driverName].filter(Boolean).join(' · ') || '—'}</span> },
+    { key: 'received', label: 'Received', render: (m) => <span className="whitespace-nowrap">{formatDateOnly(m.receivedDate)}</span> },
   ];
   const supplierColumns = [
     { key: 'supplierName', label: 'Supplier', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
@@ -59,13 +102,12 @@ export default function CentringReportsPage() {
   ];
 
   const rows = data ? [...data.sites, ...(data.sites.length > 1 ? [{ ...data.totals, siteId: 'total', siteName: 'All sites', isTotal: true }] : [])] : [];
+  const scrapRows = data ? [...data.scrap, ...(data.scrap.length > 1 ? [{ ...data.scrapTotals, entries: data.scrap.reduce((n, r) => n + r.entries, 0), siteId: 'total', siteName: 'All sites', isTotal: true }] : [])] : [];
   const siteLabel = filters.siteId ? (sites?.own.find((s) => String(s.id) === String(filters.siteId))?.name ?? '—') : null;
 
   // The printed report is the same as the screen, as plain text.
   async function buildPrintReport() {
     const report = (await centringApi.reports({ siteId: filters.siteId || undefined, dateFrom: filters.dateFrom || undefined, dateTo: filters.dateTo || undefined })).data;
-    // The totals are printed in the summary above the table, so the table lists only the sites.
-    const printRows = report.sites;
     const amount = (value) => (value === 0 ? '—' : formatCurrency(value));
     return {
       title: 'Centring Reports',
@@ -75,25 +117,51 @@ export default function CentringReportsPage() {
         ...(filters.dateTo ? [{ label: 'To', value: formatDateOnly(filters.dateTo) }] : []),
       ],
       summary: [
+        { label: 'Opening value', value: formatCurrency(report.totals.openingValue) },
         { label: 'Purchased', value: formatCurrency(report.totals.purchased) },
-        { label: 'Issued', value: formatCurrency(report.totals.issued) },
-        { label: 'Lost / damaged', value: formatCurrency(report.totals.netLoss) },
-        { label: 'Stock value now', value: formatCurrency(report.totals.stockValue) },
+        { label: 'Scrap loss', value: formatCurrency(report.scrapTotals.loss) },
+        { label: 'Missing value', value: formatCurrency(report.missingTotals.stillMissingValue) },
+        { label: 'Closing value', value: formatCurrency(report.totals.closingValue) },
       ],
       sections: [
         {
           title: 'By site',
-          rows: printRows,
+          rows: report.sites,
           getRowKey: (r) => r.siteId,
           emptyMessage: 'Nothing recorded yet.',
           columns: [
-            { key: 'site', label: 'Site', width: '22%', render: (r) => r.siteName },
-            { key: 'purchased', label: 'Purchased', align: 'right', width: '13%', render: (r) => amount(r.purchased) },
-            { key: 'issued', label: 'Issued', align: 'right', width: '13%', render: (r) => amount(r.issued) },
-            { key: 'transferIn', label: 'Transfer in', align: 'right', width: '13%', render: (r) => amount(r.transferIn) },
-            { key: 'transferOut', label: 'Transfer out', align: 'right', width: '13%', render: (r) => amount(r.transferOut) },
-            { key: 'netLoss', label: 'Lost / damaged', align: 'right', width: '13%', render: (r) => amount(r.netLoss) },
-            { key: 'stockValue', label: 'Stock value now', align: 'right', width: '13%', render: (r) => formatCurrency(r.stockValue) },
+            { key: 'site', label: 'Site', width: '16%', render: (r) => r.siteName },
+            ...SITE_FIELDS.map(([key, label]) => ({ key, label, align: 'right', width: '12%', render: (r) => (key === 'closingValue' ? formatCurrency(r[key]) : amount(r[key])) })),
+          ],
+        },
+        {
+          title: 'Scrap by site',
+          rows: report.scrap,
+          getRowKey: (r) => r.siteId,
+          emptyMessage: 'No scrap in this period.',
+          columns: [
+            { key: 'site', label: 'Site', width: '28%', render: (r) => r.siteName },
+            { key: 'entries', label: 'Scrap entries', align: 'right', width: '12%', render: (r) => String(r.entries) },
+            { key: 'cost', label: 'Cost written off', align: 'right', width: '20%', render: (r) => formatCurrency(r.cost) },
+            { key: 'scrapValue', label: 'Scrap value', align: 'right', width: '20%', render: (r) => formatCurrency(r.scrapValue) },
+            { key: 'loss', label: 'Loss', align: 'right', width: '20%', render: (r) => formatCurrency(r.loss) },
+          ],
+        },
+        {
+          title: 'Missing on dispatches',
+          rows: report.missing,
+          getRowKey: (m) => m.id,
+          emptyMessage: 'Nothing went missing in this period.',
+          columns: [
+            { key: 'reference', label: 'Dispatch', width: '11%', render: (m) => m.entryNumber },
+            { key: 'route', label: 'From → To', width: '18%', render: (m) => `${m.fromSiteName} → ${m.toSiteName}` },
+            { key: 'item', label: 'Item', width: '16%', render: (m) => m.itemName },
+            { key: 'short', label: 'Short', align: 'right', width: '9%', render: (m) => formatQuantity(m.shortQuantity, m.unit) },
+            { key: 'found', label: 'Found later', align: 'right', width: '9%', render: (m) => (m.foundQuantity > 0 ? formatQuantity(m.foundQuantity, m.unit) : '—') },
+            { key: 'missing', label: 'Still missing', align: 'right', width: '9%', render: (m) => (m.missingQuantity > 0 ? formatQuantity(m.missingQuantity, m.unit) : '—') },
+            { key: 'value', label: 'Value', align: 'right', width: '10%', render: (m) => amount(m.missingValue) },
+            { key: 'vehicle', label: 'Vehicle', width: '10%', render: (m) => [m.vehicleLabel, m.driverName].filter(Boolean).join(' · ') || '—' },
+            { key: 'received', label: 'Received', width: '8%', render: (m) => formatDateOnly(m.receivedDate) },
           ],
         },
         {
@@ -116,7 +184,7 @@ export default function CentringReportsPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Centring Reports</h1>
-          <p className="mt-1 text-steel-500">What each site bought, issued, moved and lost, and what it holds now.</p>
+          <p className="mt-1 text-steel-500">What each site held, bought, received, dispatched, scrapped and lost; what went missing on the way; and what scrap was worth.</p>
         </div>
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />
       </div>
@@ -142,21 +210,36 @@ export default function CentringReportsPage() {
         <>
           <Summary
             items={[
+              ['Opening value', formatCurrency(data.totals.openingValue), openingDetail],
               ['Purchased', formatCurrency(data.totals.purchased), period],
-              ['Issued', formatCurrency(data.totals.issued), `Material issued for work · ${period.toLowerCase()}`],
-              ['Lost / damaged', formatCurrency(data.totals.netLoss), `Adjustments, less anything found · ${period.toLowerCase()}`],
-              ['Stock value now', formatCurrency(data.totals.stockValue), 'Everything held at the sites today'],
+              ['Scrap loss', formatCurrency(data.scrapTotals.loss), `Cost ${formatCurrency(data.scrapTotals.cost)} − scrap value ${formatCurrency(data.scrapTotals.scrapValue)}`],
+              ['Missing', formatCurrency(data.missingTotals.stillMissingValue), `Still missing, of ${formatCurrency(data.missingTotals.shortValue)} short on arrival · ${period.toLowerCase()}`],
+              ['Closing value', formatCurrency(data.totals.closingValue), closingDetail],
             ]}
           />
           <h2 className="mb-2 text-sm font-semibold text-steel-900">By site</h2>
-          <div className="mb-6 rounded border border-steel-200 bg-surface">
+          <div className="mb-2 rounded border border-steel-200 bg-surface">
             <Table columns={siteColumns} rows={rows} getRowKey={(r) => r.siteId} emptyMessage="Nothing recorded yet." />
           </div>
+          <p className="mb-6 text-xs text-steel-500">
+            Each site&apos;s material is valued at that site&apos;s own average rate (incl. tax); a dispatch moves at the sending site&apos;s rate. For every site: Opening + Purchased + Received −
+            Dispatched − Scrapped − Lost = Closing. Material in transit or missing is at no site.
+          </p>
+
+          <h2 className="mb-2 text-sm font-semibold text-steel-900">Scrap by site</h2>
+          <div className="mb-6 rounded border border-steel-200 bg-surface">
+            <Table columns={scrapColumns} rows={scrapRows} getRowKey={(r) => r.siteId} emptyMessage="No scrap in this period." />
+          </div>
+
+          <h2 className="mb-2 text-sm font-semibold text-steel-900">Missing on dispatches</h2>
+          <div className="mb-6 rounded border border-steel-200 bg-surface">
+            <Table columns={missingColumns} rows={data.missing} getRowKey={(m) => m.id} emptyMessage="Nothing went missing in this period." />
+          </div>
+
           <h2 className="mb-2 text-sm font-semibold text-steel-900">Purchases by supplier</h2>
           <div className="rounded border border-steel-200 bg-surface">
             <Table columns={supplierColumns} rows={data.suppliers} getRowKey={(r) => r.supplierId} emptyMessage="No purchases in this period." />
           </div>
-          <p className="mt-3 text-xs text-steel-500">Material is valued at each item&apos;s average purchase price (incl. tax).</p>
         </>
       )}
     </div>

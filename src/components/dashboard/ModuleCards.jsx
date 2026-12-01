@@ -1,88 +1,91 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DashboardCard from './DashboardCard';
-import { monthName } from './RunningCost';
+import { periodHeading } from './period';
 
-// Dashboard sections for Tyres, AdBlue and Centring. Each card has the same shape: two rows of tiles for where things
-// stand now (four tiles, or three with the first one wide), then a short "this month" list of what happened.
+// Dashboard sections for Tyres, AdBlue and Centring. Every card has the same shape: the Dashboard's period as a row of boxes
+// with the key figure of each kind of entry, then "In store now" as a two-column list of what is held.
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 const litreFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-const rate = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
 const count = (value, word, plural = `${word}s`) => `${numberFormat.format(value)} ${value === 1 ? word : plural}`;
 const litres = (value) => `${litreFormat.format(value)} L`;
 
-// Loads one section for the chosen site (or all sites in scope) and reloads when the dashboard refreshes.
-export function useDashboardSection(load, { enabled, siteId, refreshKey }) {
+// Loads one section for the chosen site (or all sites in scope) and period, and reloads when the dashboard refreshes.
+// While a new period loads, the last one stays on screen; its heading names its own period, so it never misleads.
+export function useDashboardSection(load, { enabled, siteId, range, refreshKey }) {
   const [state, setState] = useState({ siteId: null, data: null, error: null });
+  const { from, to } = range;
 
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
     setState((current) => ({ siteId, data: current.siteId === siteId ? current.data : null, error: null }));
-    load({ siteId: siteId || undefined })
+    load({ siteId: siteId || undefined, from, to })
       .then((response) => !cancelled && setState({ siteId, data: response.data, error: null }))
       .catch((err) => !cancelled && setState({ siteId, data: null, error: err.message }));
     return () => {
       cancelled = true;
     };
-  }, [load, enabled, siteId, refreshKey]);
+  }, [load, enabled, siteId, from, to, refreshKey]);
 
   return state;
 }
 
-const TILE_TONES = {
-  default: 'text-steel-900',
-  warning: 'text-warning-600',
-  danger: 'text-danger-600',
-};
+function SectionLabel({ children, className = '' }) {
+  return <h3 className={`mb-1.5 text-[11px] font-semibold tracking-wider text-steel-500 uppercase ${className}`}>{children}</h3>;
+}
 
-function Tile({ label, value, detail, to, state, tone = 'default', wide = false }) {
-  const body = (
+const BOX_COLUMNS = { 2: 'grid-cols-2', 3: 'grid-cols-3' };
+
+// The period: one box per kind of entry, its key figure large. The figure is one size in every card and only shrinks
+// (container units) when a box is too narrow for it, such as three boxes on a phone.
+function MonthBoxes({ range, boxes }) {
+  return (
     <>
-      <span className="truncate text-xs text-steel-600">{label}</span>
-      <span className={`truncate text-xl font-semibold tracking-tight tabular-nums ${TILE_TONES[tone]}`}>{value}</span>
-      <span className="truncate text-xs text-steel-500">{detail}</span>
+      <SectionLabel>{periodHeading(range)}</SectionLabel>
+      <div className={`grid gap-2 ${BOX_COLUMNS[boxes.length]}`}>
+        {boxes.map(({ label, value, detail, to, state }) => (
+          <Link
+            key={label}
+            to={to}
+            state={state}
+            className="@container flex min-w-0 flex-col rounded border border-l-[3px] border-steel-200 bg-surface px-2.5 py-1.5 transition-colors hover:bg-steel-50"
+            style={{ borderLeftColor: 'var(--color-chart-fuel-selected)' }}
+          >
+            <span className="truncate text-[13px] text-steel-700">{label}</span>
+            <span className="truncate text-[length:min(1.0625rem,16cqi)] leading-tight font-semibold tracking-tight text-steel-900 tabular-nums" title={value}>
+              {value}
+            </span>
+            {/* A list of details is shown one per line. */}
+            {(Array.isArray(detail) ? detail : [detail]).map((line, index) => (
+              <span key={line} className={`${index === 0 ? 'mt-0.5' : ''} text-xs leading-snug text-steel-500`}>
+                {line}
+              </span>
+            ))}
+          </Link>
+        ))}
+      </div>
     </>
   );
-  const classes = `flex min-w-0 flex-col rounded bg-steel-50 px-3 py-2 ${wide ? 'col-span-2' : ''}`;
-  return to ? (
-    <Link to={to} state={state} className={`${classes} transition-colors hover:bg-steel-100`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={classes}>{body}</div>
-  );
 }
 
-function Tiles({ children }) {
-  return <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">{children}</div>;
-}
-
-// What happened this month: one row per kind of entry, with how many and (where known) what it cost. An empty-string
-// amount keeps the row's count lined up with the rows that have one.
-function MonthList({ month, rows }) {
+// In store now: label and figure per row, two columns when the card is wide enough.
+function StoreList({ rows }) {
   return (
-    <div className="mt-3 flex flex-1 flex-col border-t border-steel-100 pt-2">
-      <h3 className="text-[11px] font-semibold tracking-wider text-steel-500 uppercase">This month · {monthName(month, 'month')}</h3>
-      <dl className="divide-y divide-steel-100">
-        {rows.map(({ label, detail, amount, to, state }) => (
-          <div key={label} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+    <div className="@container mt-4">
+      <SectionLabel className="mb-0.5">In store now</SectionLabel>
+      <dl className="grid gap-x-6 @[20rem]:grid-cols-2">
+        {rows.map(({ label, value, to, state }) => (
+          <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-steel-100 py-1.5 text-sm">
             <dt className="min-w-0 truncate text-steel-700">
-              {to ? (
-                <Link to={to} state={state} className="hover:text-brand-700 hover:underline">
-                  {label}
-                </Link>
-              ) : (
-                label
-              )}
+              <Link to={to} state={state} className="hover:text-brand-700 hover:underline">
+                {label}
+              </Link>
             </dt>
-            <dd className="flex shrink-0 items-baseline gap-3 tabular-nums">
-              <span className="text-xs text-steel-500">{detail}</span>
-              {amount !== undefined && <span className="min-w-20 text-right font-semibold text-steel-900">{amount}</span>}
-            </dd>
+            <dd className="shrink-0 font-semibold text-steel-900 tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -99,39 +102,34 @@ function ViewLink({ to, children }) {
 }
 
 export function TyreCard({ data, className = '' }) {
-  const { counts, newStoreValue, thisMonth } = data;
-  const repairs = thisMonth.punctures + thisMonth.remoulds;
+  const { counts, scrapped, inPeriod } = data;
+  const stores = (status) => ({ to: '/tyres/stores', state: { status } });
   return (
     <DashboardCard title="Tyres" className={className} aside={<ViewLink to="/tyres/stores">Tyre stores</ViewLink>}>
-      <Tiles>
-        <Tile label="Fitted" value={numberFormat.format(counts.fitted)} detail="On vehicles & machines" to="/tyres/assets" />
-        <Tile label="New store" value={numberFormat.format(counts.new)} detail={`Worth ${rupees.format(newStoreValue)}`} to="/tyres/stores" state={{ status: 'new' }} />
-        <Tile label="Spare store" value={numberFormat.format(counts.spare)} detail="Ready to refit" to="/tyres/stores" state={{ status: 'spare' }} />
-        <Tile
-          label="Scrapped cost"
-          value={rupees.format(data.scrapped.cost)}
-          detail={`${count(counts.scrapped, 'tyre')} in all`}
-          to="/tyres/stores"
-          state={{ status: 'scrapped' }}
-        />
-      </Tiles>
-      <MonthList
-        month={data.month}
-        rows={[
-          { label: 'Bought', detail: count(thisMonth.purchased.count, 'tyre'), amount: rupees.format(thisMonth.purchased.cost), to: '/tyres/purchases' },
+      <MonthBoxes
+        range={data.range}
+        boxes={[
+          { label: 'Bought', value: rupees.format(inPeriod.purchased.cost), detail: count(inPeriod.purchased.count, 'tyre'), to: '/tyres/purchases' },
           {
             label: 'Repairs',
-            detail: repairs === 0 ? 'None' : `${count(thisMonth.punctures, 'puncture')} · ${count(thisMonth.remoulds, 'remould')}`,
-            amount: rupees.format(thisMonth.repairCost),
+            value: rupees.format(inPeriod.repairCost),
+            detail: [count(inPeriod.punctures, 'puncture'), count(inPeriod.remoulds, 'remould')],
             to: '/tyres/history',
           },
           {
             label: 'Scrapped',
-            detail: thisMonth.scrapped.count === 0 ? count(0, 'tyre') : `${count(thisMonth.scrapped.count, 'tyre')} · scrap ${rupees.format(thisMonth.scrapped.scrapValue)}`,
-            amount: rupees.format(thisMonth.scrapped.cost),
-            to: '/tyres/stores',
-            state: { status: 'scrapped' },
+            value: rupees.format(inPeriod.scrapped.cost),
+            detail: [count(inPeriod.scrapped.count, 'tyre'), `Scrap ${rupees.format(inPeriod.scrapped.scrapValue)}`],
+            ...stores('scrapped'),
           },
+        ]}
+      />
+      <StoreList
+        rows={[
+          { label: 'Fitted', value: numberFormat.format(counts.fitted), to: '/tyres/assets' },
+          { label: 'New store', value: numberFormat.format(counts.new), ...stores('new') },
+          { label: 'Spare store', value: numberFormat.format(counts.spare), ...stores('spare') },
+          { label: 'Scrapped cost', value: rupees.format(scrapped.cost), ...stores('scrapped') },
         ]}
       />
     </DashboardCard>
@@ -139,30 +137,30 @@ export function TyreCard({ data, className = '' }) {
 }
 
 export function AdBlueCard({ data, className = '' }) {
-  const { stock, thisMonth } = data;
-  const averageRate = stock.quantity > 0 ? stock.value / stock.quantity : 0;
+  const { stock, inPeriod } = data;
   return (
     <DashboardCard title="AdBlue" className={className} aside={<ViewLink to="/adblue/overview">Overview</ViewLink>}>
-      <Tiles>
-        <Tile wide label="In stock" value={litres(stock.quantity)} detail="Ready to fill" to="/adblue/overview" />
-        <Tile label="Stock value" value={rupees.format(stock.value)} detail="At purchase price" to="/adblue/overview" />
-        <Tile label="Average rate" value={stock.quantity > 0 ? rate.format(averageRate) : '—'} detail="Per litre" to="/adblue/overview" />
-      </Tiles>
-      <MonthList
-        month={data.month}
-        rows={[
+      <MonthBoxes
+        range={data.range}
+        boxes={[
           {
             label: 'Purchased',
-            detail: `${count(thisMonth.purchased.entries, 'bill')} · ${litres(thisMonth.purchased.quantity)}`,
-            amount: rupees.format(thisMonth.purchased.cost),
+            value: rupees.format(inPeriod.purchased.cost),
+            detail: `${count(inPeriod.purchased.entries, 'bill')} · ${litres(inPeriod.purchased.quantity)}`,
             to: '/adblue/purchases',
           },
           {
             label: 'Filled',
-            detail: `${count(thisMonth.filled.entries, 'fill')} · ${litres(thisMonth.filled.quantity)}`,
-            amount: rupees.format(thisMonth.filled.cost),
+            value: rupees.format(inPeriod.filled.cost),
+            detail: `${count(inPeriod.filled.entries, 'fill')} · ${litres(inPeriod.filled.quantity)}`,
             to: '/adblue/fillings',
           },
+        ]}
+      />
+      <StoreList
+        rows={[
+          { label: 'In stock', value: litres(stock.quantity), to: '/adblue/overview' },
+          { label: 'Stock value', value: rupees.format(stock.value), to: '/adblue/overview' },
         ]}
       />
     </DashboardCard>
@@ -170,42 +168,38 @@ export function AdBlueCard({ data, className = '' }) {
 }
 
 export function CentringCard({ data, className = '' }) {
-  const { withCost, stock, thisMonth } = data;
-  const value = (figure) => (withCost ? rupees.format(figure.value) : undefined);
-  const movements = thisMonth.purchase.entries + thisMonth.issue.entries + thisMonth.transfer.entries + thisMonth.loss.entries;
+  const { withCost, stock, inPeriod } = data;
+  // Users who may not see costs get the number of entries as the key figure instead of their value.
+  const figure = (move) =>
+    withCost
+      ? { value: rupees.format(move.value), detail: count(move.entries, 'entry', 'entries') }
+      : { value: numberFormat.format(move.entries), detail: move.entries === 1 ? 'entry' : 'entries' };
   return (
     <DashboardCard
       title="Centring"
       className={className}
       aside={<ViewLink to={withCost ? '/centring/reports' : '/centring/movements'}>{withCost ? 'Reports' : 'Movements'}</ViewLink>}
     >
-      <Tiles>
-        {withCost ? (
-          <>
-            <Tile wide label="Stock value" value={rupees.format(stock.value)} detail="At average price" to="/centring/stock" />
-            <Tile label="Items in stock" value={numberFormat.format(stock.items)} detail="Catalog items held" to="/centring/stock" />
-          </>
-        ) : (
-          <>
-            <Tile wide label="Items in stock" value={numberFormat.format(stock.items)} detail="Catalog items held" to="/centring/stock" />
-            <Tile label="Movements" value={numberFormat.format(movements)} detail="Entries this month" to="/centring/movements" />
-          </>
-        )}
-        <Tile
-          label="Lost / damaged"
-          value={numberFormat.format(thisMonth.loss.entries)}
-          detail={withCost && thisMonth.loss.value > 0 ? `${rupees.format(thisMonth.loss.value)} this month` : 'Entries this month'}
-          tone={thisMonth.loss.entries > 0 ? 'danger' : 'default'}
-          to="/centring/movements"
-        />
-      </Tiles>
-      <MonthList
-        month={data.month}
-        rows={[
-          { label: 'Purchased', detail: count(thisMonth.purchase.entries, 'entry', 'entries'), amount: value(thisMonth.purchase), to: '/centring/movements' },
-          { label: 'Issued', detail: count(thisMonth.issue.entries, 'entry', 'entries'), amount: value(thisMonth.issue), to: '/centring/movements' },
-          { label: 'Transferred', detail: count(thisMonth.transfer.entries, 'entry', 'entries'), amount: withCost ? '' : undefined, to: '/centring/movements' },
+      <MonthBoxes
+        range={data.range}
+        boxes={[
+          { label: 'Purchased', ...figure(inPeriod.purchase), to: '/centring/movements' },
+          {
+            label: 'Dispatched',
+            value: numberFormat.format(inPeriod.dispatch.entries),
+            detail: inPeriod.dispatch.entries === 1 ? 'dispatch' : 'dispatches',
+            to: '/centring/movements',
+          },
+          { label: 'Scrapped', ...figure(inPeriod.scrap), to: '/centring/movements' },
         ]}
+      />
+      <StoreList
+        rows={[
+          withCost && { label: 'Stock value', value: rupees.format(stock.value), to: '/centring/stock' },
+          { label: 'Items in stock', value: numberFormat.format(stock.items), to: '/centring/stock' },
+          { label: 'In transit now', value: numberFormat.format(stock.inTransit), to: '/centring/stock?tab=transit' },
+          { label: 'Lost', value: numberFormat.format(inPeriod.loss.entries), to: '/centring/movements' },
+        ].filter(Boolean)}
       />
     </DashboardCard>
   );

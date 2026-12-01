@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { siteFuelStockApi } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
-import { ENTRY_TYPE, STORABLE_FUEL_TYPES, formatCurrency, formatDateOnly, formatLitres } from '../../config/fuel';
+import { ENTRY_TYPE, STORABLE_FUEL_TYPES, formatCurrency, formatDateOnly, formatLitres, todayDateOnly } from '../../config/fuel';
 
 const TABS = [
   { value: 'stock', label: 'Stock by site' },
@@ -37,7 +37,92 @@ function FuelTypeFilter({ value, onChange }) {
   );
 }
 
+// Dip test: the litres measured at a site replace what the system holds. The difference is posted at the site's own rate.
+function AdjustModal({ row, onClose, onSaved }) {
+  const [form, setForm] = useState({ adjustmentDate: todayDateOnly(), measuredQuantity: '', reason: '', unitCost: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    setForm({ adjustmentDate: todayDateOnly(), measuredQuantity: '', reason: '', unitCost: '' });
+    setError(null);
+  }, [row]);
+
+  if (!row) return null;
+  const measured = form.measuredQuantity === '' ? null : Number(form.measuredQuantity);
+  const difference = measured == null ? null : Math.round((measured - row.quantityOnHand) * 1000) / 1000;
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  async function save() {
+    if (measured == null || !(measured >= 0)) return setError('Enter the litres measured.');
+    if (difference === 0) return setError('The litres measured match the stock, so there is nothing to adjust.');
+    if (!form.reason.trim()) return setError('Enter the reason, for example "Dip test".');
+    setSaving(true);
+    setError(null);
+    try {
+      await siteFuelStockApi.adjust({
+        siteId: row.siteId,
+        fuelType: row.fuelType,
+        adjustmentDate: form.adjustmentDate,
+        measuredQuantity: measured,
+        systemQuantity: row.quantityOnHand,
+        reason: form.reason.trim(),
+        ...(form.unitCost !== '' ? { unitCost: Number(form.unitCost) } : {}),
+      });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={Boolean(row)}
+      onClose={onClose}
+      title={`Adjust ${row.fuelType} at ${row.siteName}`}
+      description="Enter the litres measured (dip test). The difference is recorded at this site's own rate."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button loading={saving} onClick={save}>
+            Save adjustment
+          </Button>
+        </>
+      }
+    >
+      <Alert tone="error">{error}</Alert>
+      <p className="mb-3 text-sm text-steel-600">
+        System shows <span className="font-semibold">{formatLitres(row.quantityOnHand)}</span>
+        {row.quantityOnHand > 0 ? ` at ${formatCurrency(row.averageCost)} / L` : ''}
+        {difference ? <span className={difference < 0 ? 'text-danger-600' : 'text-success-600'}> · difference {difference > 0 ? '+' : ''}{formatLitres(difference)}</span> : null}
+      </p>
+      <Field label="Date" required>
+        {({ id }) => <Input id={id} type="date" max={todayDateOnly()} value={form.adjustmentDate} onChange={set('adjustmentDate')} />}
+      </Field>
+      <Field label="Litres measured" required>
+        {({ id }) => <Input id={id} type="number" min={0} step="any" inputMode="decimal" value={form.measuredQuantity} onChange={set('measuredQuantity')} />}
+      </Field>
+      <Field label="Reason" required>
+        {({ id }) => <Input id={id} maxLength={500} placeholder="Dip test" value={form.reason} onChange={set('reason')} />}
+      </Field>
+      {row.quantityOnHand <= 0 && difference > 0 && (
+        <Field label="Rate per litre (incl. GST)" hint="Only needed if this fuel has never come to this site. Otherwise this site's own rate is used.">
+          {({ id }) => <Input id={id} type="number" min={0} step="any" inputMode="decimal" value={form.unitCost} onChange={set('unitCost')} />}
+        </Field>
+      )}
+    </Modal>
+  );
+}
+
 function StockTab({ picksSite, siteNames }) {
+  const { can } = useAuth();
+  const canAdjust = can('FUEL_STOCK', 'ADJUST');
+  const [adjusting, setAdjusting] = useState(null);
+  const [reload, setReload] = useState(0);
   const [filters, setFilters] = useState({ siteId: '', fuelType: '' });
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
@@ -53,7 +138,7 @@ function StockTab({ picksSite, siteNames }) {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, reload]);
 
   const columns = [
     { key: 'siteName', label: 'Site' },
@@ -84,6 +169,21 @@ function StockTab({ picksSite, siteNames }) {
       label: 'Last movement',
       render: (r) => (r.lastMovementAt ? new Date(r.lastMovementAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'),
     },
+    ...(canAdjust
+      ? [
+          {
+            key: 'adjust',
+            label: '',
+            align: 'right',
+            render: (r) =>
+              r.id ? (
+                <Button size="sm" variant="secondary" onClick={() => setAdjusting(r)}>
+                  Adjust
+                </Button>
+              ) : null,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -105,6 +205,14 @@ function StockTab({ picksSite, siteNames }) {
           />
         )}
       </div>
+      <AdjustModal
+        row={adjusting}
+        onClose={() => setAdjusting(null)}
+        onSaved={() => {
+          setAdjusting(null);
+          setReload((n) => n + 1);
+        }}
+      />
     </div>
   );
 }

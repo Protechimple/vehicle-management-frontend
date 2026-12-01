@@ -54,6 +54,7 @@ import CentringCatalogPage from './pages/centring/CentringCatalogPage';
 import CentringMovementsPage from './pages/centring/CentringMovementsPage';
 import CentringEntryFormPage from './pages/centring/CentringEntryFormPage';
 import CentringEntryDetailPage from './pages/centring/CentringEntryDetailPage';
+import CentringReceivePage from './pages/centring/CentringReceivePage';
 import CentringStockPage from './pages/centring/CentringStockPage';
 import CentringReportsPage from './pages/centring/CentringReportsPage';
 import FuelStockPage from './pages/fuel/FuelStockPage';
@@ -267,10 +268,11 @@ export default function App() {
         <Route path="/centring/catalog" element={<ProtectedRoute anyOf={[['CENTRING', 'READ']]}><CentringCatalogPage /></ProtectedRoute>} />
         <Route path="/centring/movements" element={<ProtectedRoute anyOf={[['CENTRING', 'READ']]}><CentringMovementsPage /></ProtectedRoute>} />
         <Route path="/centring/movements/:id" element={<ProtectedRoute anyOf={[['CENTRING', 'READ']]}><CentringEntryDetailPage /></ProtectedRoute>} />
+        <Route path="/centring/movements/:id/receive" element={<ProtectedRoute anyOf={[['CENTRING', 'RECEIVE']]}><CentringReceivePage /></ProtectedRoute>} />
         <Route
           path="/centring/:type/new"
           element={
-            <ProtectedRoute anyOf={[['CENTRING', 'PURCHASE'], ['CENTRING', 'ISSUE'], ['CENTRING', 'TRANSFER'], ['CENTRING', 'ADJUST']]}>
+            <ProtectedRoute anyOf={[['CENTRING', 'PURCHASE'], ['CENTRING', 'DISPATCH'], ['CENTRING', 'SCRAP'], ['CENTRING', 'ADJUST']]}>
               <CentringEntryFormPage />
             </ProtectedRoute>
           }

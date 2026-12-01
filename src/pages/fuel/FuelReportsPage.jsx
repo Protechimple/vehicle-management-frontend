@@ -62,6 +62,14 @@ function RegisterReport({ data }) {
       render: (r) => (r.external.quantity !== 0 ? <Pair amount={r.external} /> : <span className="text-steel-400">—</span>),
     },
     {
+      // Dip-test adjustments: found (+) less lost (−), at the site's own rate.
+      key: 'adjusted',
+      label: 'Adjusted',
+      sortable: true,
+      sortValue: (r) => r.adjusted?.value ?? 0,
+      render: (r) => (r.adjusted && r.adjusted.quantity !== 0 ? <Pair amount={r.adjusted} /> : <span className="text-steel-400">—</span>),
+    },
+    {
       key: 'closing',
       label: 'Closing',
       sortable: true,
