@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { machineryApi } from '../api/client';
 import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../components/ui';
 import Can from '../components/Can';
+import AssetPhoto from '../components/AssetPhoto';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
 
@@ -69,6 +70,19 @@ export default function MachineryListPage() {
   const [sortField, sortDirection] = filters.sort.split(':');
 
   const columns = [
+    {
+      key: 'photo',
+      label: '',
+      render: (m) => (
+        <AssetPhoto
+          assetType="MACHINERY"
+          assetId={m.assetId}
+          photoId={m.coverPhotoId}
+          alt={m.rcpl}
+          className="size-10 rounded"
+        />
+      ),
+    },
     { key: 'assetId', label: 'Asset ID', sortable: true },
     { key: 'rcpl', label: 'RCPL', sortable: true },
     { key: 'name', label: 'Name', sortable: true, render: (m) => m.name ?? '—' },
@@ -119,9 +133,14 @@ export default function MachineryListPage() {
           <p className="mt-1 text-steel-500">Hours-based assets in your fleet.</p>
         </div>
         <Can resource="MACHINERY" action="CREATE">
-          <Button as={Link} to="/machinery/new">
-            Add machine
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button as={Link} to="/machinery/import" variant="secondary">
+              Import from Excel
+            </Button>
+            <Button as={Link} to="/machinery/new">
+              Add machine
+            </Button>
+          </div>
         </Can>
       </div>
 
