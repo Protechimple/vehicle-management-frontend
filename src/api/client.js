@@ -394,6 +394,7 @@ export const purchasesApi = {
   create: (payload) => api.post('/purchases', payload),
   update: (id, payload) => api.put(`/purchases/${id}`, payload),
   receive: (id, payload) => api.post(`/purchases/${id}/receive`, payload),
+  close: (id, reason) => api.post(`/purchases/${id}/close`, { reason }),
 };
 
 export const stockApi = {
@@ -422,7 +423,8 @@ export const stockTransfersApi = {
   list: (params) => api.get(`/stock-transfers${toQueryString(params)}`),
   get: (id) => api.get(`/stock-transfers/${id}`),
   create: (payload) => api.post('/stock-transfers', payload),
-  receive: (id) => api.post(`/stock-transfers/${id}/receive`),
+  receive: (id, payload) => api.post(`/stock-transfers/${id}/receive`, payload ?? {}),
+  cancel: (id) => api.post(`/stock-transfers/${id}/cancel`),
 };
 
 export const fuelStationsApi = {
@@ -446,6 +448,7 @@ export const fuelCollectionsApi = {
 export const siteFuelStockApi = {
   list: (params) => api.get(`/site-fuel-stock${toQueryString(params)}`),
   ledger: (params) => api.get(`/site-fuel-stock/ledger${toQueryString(params)}`),
+  adjust: (payload) => api.post('/site-fuel-stock/adjustments', payload),
 };
 
 
@@ -519,10 +522,12 @@ export const accessApi = {
 
 export const dashboardApi = {
   summary: (params) => api.get(`/dashboard/summary${toQueryString(params)}`),
-  sites: (params) => api.get(`/dashboard/sites${toQueryString(params)}`),
   monthlyCost: (params) => api.get(`/dashboard/monthly-cost${toQueryString(params)}`),
   fleet: (params) => api.get(`/dashboard/fleet${toQueryString(params)}`),
   maintenance: (params) => api.get(`/dashboard/maintenance${toQueryString(params)}`),
+  tyres: (params) => api.get(`/dashboard/tyres${toQueryString(params)}`),
+  adblue: (params) => api.get(`/dashboard/adblue${toQueryString(params)}`),
+  centring: (params) => api.get(`/dashboard/centring${toQueryString(params)}`),
 };
 
 async function uploadBrandingLogo(file) {
@@ -611,6 +616,7 @@ export const centringApi = {
   sites: () => api.get('/centring/sites'),
   stock: (params) => api.get(`/centring/stock${toQueryString(params)}`),
   transactions: (params) => api.get(`/centring/transactions${toQueryString(params)}`),
+  missing: (params) => api.get(`/centring/missing${toQueryString(params)}`),
   reports: (params) => api.get(`/centring/reports${toQueryString(params)}`),
   categories: centringCatalog('categories'),
   subCategories: centringCatalog('sub-categories'),
@@ -620,6 +626,9 @@ export const centringApi = {
   listEntries: (params) => api.get(`/centring/entries${toQueryString(params)}`),
   getEntry: (id) => api.get(`/centring/entries/${id}`),
   createEntry: (payload) => api.post('/centring/entries', payload),
+  receiveDispatch: (id, payload) => api.post(`/centring/entries/${id}/receive`, payload),
+  cancelDispatch: (id) => api.post(`/centring/entries/${id}/cancel`),
+  markFound: (id, payload) => api.post(`/centring/entries/${id}/found`, payload),
   deleteEntry: (id, confirmation) => api.delete(`/centring/entries/${id}`, { confirmation }),
 };
 

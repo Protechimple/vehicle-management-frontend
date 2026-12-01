@@ -91,7 +91,7 @@ export default function StockTransferFormPage() {
       <div className="mb-3">
         <h1 className="text-xl font-semibold text-steel-900">New stock transfer</h1>
         <p className="mt-1 text-steel-500">
-          Nothing moves until the destination site receives it — stock stays at the source until then.
+          The stock leaves the source site as soon as you save, and is in transit until the destination site receives it.
         </p>
       </div>
 

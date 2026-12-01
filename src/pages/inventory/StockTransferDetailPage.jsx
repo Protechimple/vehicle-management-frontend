@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { stockTransfersApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Modal, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink } from '../../components/ui';
 import Can from '../../components/Can';
 import { useAuth } from '../../context/AuthContext';
+import { formatCurrency, formatDateOnly, todayDateOnly } from '../../config/fuel';
 
 function Detail({ label, children }) {
   return (
@@ -14,21 +15,32 @@ function Detail({ label, children }) {
   );
 }
 
+const STATUS = {
+  in_transit: { label: 'In transit', tone: 'warning' },
+  completed: { label: 'Received', tone: 'success' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+};
+
 function StatusBadge({ status }) {
-  return <Badge tone={status === 'completed' ? 'success' : 'warning'}>{status.replaceAll('_', ' ')}</Badge>;
+  const meta = STATUS[status] ?? { label: status, tone: 'neutral' };
+  return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
 export default function StockTransferDetailPage() {
   const { id } = useParams();
-  const { user, role, canPickSite, siteIds } = useAuth();
-  // Admins, and anyone with several sites, choose which site; everyone else always works at their one site.
-  const picksSite = canPickSite;
+  const { user, siteIds } = useAuth();
 
   const [transfer, setTransfer] = useState(null);
   const [loadError, setLoadError] = useState(null);
+
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const [receivedDate, setReceivedDate] = useState(todayDateOnly());
   const [receiving, setReceiving] = useState(false);
   const [receiveError, setReceiveError] = useState(null);
-  const [confirmingReceive, setConfirmingReceive] = useState(false);
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -48,8 +60,8 @@ export default function StockTransferDetailPage() {
     setReceiving(true);
     setReceiveError(null);
     try {
-      await stockTransfersApi.receive(id);
-      setConfirmingReceive(false);
+      await stockTransfersApi.receive(id, { receivedDate });
+      setReceiveOpen(false);
       await load();
     } catch (err) {
       setReceiveError(err.message);
@@ -58,11 +70,25 @@ export default function StockTransferDetailPage() {
     }
   }
 
+  async function handleCancel() {
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      await stockTransfersApi.cancel(id);
+      setCancelOpen(false);
+      await load();
+    } catch (err) {
+      setCancelError(err.message);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   if (loadError) {
     return (
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
-        <Link to="/inventory/movements" state={{ type: "TRANSFER" }} className="font-semibold text-brand-600 hover:underline">
+        <Link to="/inventory/movements" state={{ type: 'TRANSFER' }} className="font-semibold text-brand-600 hover:underline">
           Back to stock transfers
         </Link>
       </div>
@@ -73,38 +99,71 @@ export default function StockTransferDetailPage() {
 
   const fromSiteName = transfer.fromSiteName ?? '—';
   const toSiteName = transfer.toSiteName ?? '—';
-
-  const canReceiveHere = user?.role === 'admin' || (siteIds ?? []).map(Number).includes(Number(transfer.toSiteId));
+  const inTransit = transfer.status === 'in_transit';
+  const ownSites = (siteIds ?? []).map(Number);
+  const canReceiveHere = user?.role === 'admin' || ownSites.includes(Number(transfer.toSiteId));
+  const canCancelHere = user?.role === 'admin' || ownSites.includes(Number(transfer.fromSiteId));
 
   const columns = [
     { key: 'itemId', label: 'Item', render: (row) => row.itemName ?? '—' },
-    { key: 'quantity', label: 'Quantity', render: (row) => row.quantity.toLocaleString() },
-    { key: 'unitCost', label: 'Unit cost (incl. tax)', render: (row) => row.unitCost.toLocaleString() },
+    { key: 'quantity', label: 'Quantity', align: 'right', render: (row) => row.quantity.toLocaleString('en-IN', { maximumFractionDigits: 3 }) },
+    { key: 'unitCost', label: 'Unit cost (incl. GST)', align: 'right', render: (row) => formatCurrency(row.unitCost) },
+    { key: 'totalCost', label: 'Value', align: 'right', render: (row) => formatCurrency(row.totalCost) },
   ];
 
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <BackLink to="/inventory/movements" state={{ type: "TRANSFER" }} label="All stock transfers" />
+          <BackLink to="/inventory/movements" state={{ type: 'TRANSFER' }} label="All stock transfers" />
           <h1 className="mt-1 text-xl font-semibold text-steel-900">{transfer.transferNumber}</h1>
           <div className="mt-1">
             <StatusBadge status={transfer.status} />
           </div>
         </div>
 
-        {transfer.status === 'in_transit' && canReceiveHere && (
-          <Can resource="STOCK_TRANSFER" action="RECEIVE">
-            <Button onClick={() => setConfirmingReceive(true)}>Receive transfer</Button>
-          </Can>
+        {inTransit && (
+          <div className="flex flex-wrap gap-2">
+            {canCancelHere && (
+              <Can resource="STOCK_TRANSFER" action="CREATE">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setCancelError(null);
+                    setCancelOpen(true);
+                  }}
+                >
+                  Cancel transfer
+                </Button>
+              </Can>
+            )}
+            {canReceiveHere && (
+              <Can resource="STOCK_TRANSFER" action="RECEIVE">
+                <Button
+                  onClick={() => {
+                    setReceivedDate(todayDateOnly());
+                    setReceiveError(null);
+                    setReceiveOpen(true);
+                  }}
+                >
+                  Receive transfer
+                </Button>
+              </Can>
+            )}
+          </div>
         )}
       </div>
+
+      {inTransit && <Alert tone="warning">This stock has left {fromSiteName} and is in transit. It reaches {toSiteName} when it is received.</Alert>}
 
       <Card title="Transfer details">
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <Detail label="From site">{fromSiteName}</Detail>
           <Detail label="To site">{toSiteName}</Detail>
-          <Detail label="Transfer date">{transfer.transferDate}</Detail>
+          <Detail label="Transfer date">{formatDateOnly(transfer.transferDate)}</Detail>
+          {transfer.status === 'completed' && <Detail label="Received date">{formatDateOnly(transfer.receivedDate)}</Detail>}
+          {transfer.status === 'cancelled' && <Detail label="Cancelled on">{new Date(transfer.cancelledAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</Detail>}
+          <Detail label="Value (incl. GST)">{formatCurrency(transfer.totalCost)}</Detail>
           <Detail label="Remarks">{transfer.remarks}</Detail>
         </dl>
       </Card>
@@ -114,13 +173,13 @@ export default function StockTransferDetailPage() {
       </Card>
 
       <Modal
-        open={confirmingReceive}
-        onClose={() => setConfirmingReceive(false)}
+        open={receiveOpen}
+        onClose={() => setReceiveOpen(false)}
         title="Receive this transfer?"
-        description={`Stock moves now: it leaves ${fromSiteName} and is added to ${toSiteName}. This can't be undone from this screen.`}
+        description={`The stock is added to ${toSiteName} on the received date, at the same cost it left ${fromSiteName} at.`}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirmingReceive(false)}>
+            <Button variant="secondary" onClick={() => setReceiveOpen(false)}>
               Cancel
             </Button>
             <Button loading={receiving} onClick={handleReceive}>
@@ -130,6 +189,30 @@ export default function StockTransferDetailPage() {
         }
       >
         <Alert tone="error">{receiveError}</Alert>
+        <Field label="Received date" required>
+          {({ id: fieldId }) => (
+            <Input id={fieldId} type="date" min={transfer.transferDate} max={todayDateOnly()} value={receivedDate} onChange={(e) => setReceivedDate(e.target.value)} />
+          )}
+        </Field>
+      </Modal>
+
+      <Modal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel this transfer?"
+        description={`The stock goes back to ${fromSiteName} at the same cost. This can't be undone.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)}>
+              Keep it
+            </Button>
+            <Button loading={cancelling} onClick={handleCancel}>
+              Cancel transfer
+            </Button>
+          </>
+        }
+      >
+        <Alert tone="error">{cancelError}</Alert>
       </Modal>
     </div>
   );

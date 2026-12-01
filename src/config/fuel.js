@@ -19,6 +19,7 @@ export const ENTRY_TYPE = {
   ISSUE_REVERSAL: { label: 'Issue deleted', tone: 'brand' },
   EXTERNAL_ISSUE: { label: 'External vehicle', tone: 'warning' },
   EXTERNAL_ISSUE_REVERSAL: { label: 'External entry deleted', tone: 'brand' },
+  ADJUSTMENT: { label: 'Dip test adjustment', tone: 'neutral' },
 };
 
 export const EXTERNAL_CATEGORY = {

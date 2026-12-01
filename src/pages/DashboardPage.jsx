@@ -3,15 +3,20 @@ import { Link } from 'react-router-dom';
 import { dashboardApi } from '../api/client';
 import { Alert, Select, Spinner } from '../components/ui';
 import { DocTypeTable, useComplianceDashboard } from '../components/dashboard/ComplianceOverview';
-import { RunningCostCard, UsageCard } from '../components/dashboard/RunningCost';
+import { RunningCostCard, UsageCard, periodTotals } from '../components/dashboard/RunningCost';
+import MonthRangePicker from '../components/dashboard/MonthRangePicker';
+import { currentMonth } from '../components/dashboard/period';
 import MaintenanceCard, { useMaintenanceSummary } from '../components/dashboard/MaintenanceCard';
-import { SiteBreakdownCard, TeamCard, useSiteBreakdown } from '../components/dashboard/SiteBreakdown';
+import TeamCard from '../components/dashboard/TeamCard';
+import { AdBlueCard, CentringCard, TyreCard, useDashboardSection } from '../components/dashboard/ModuleCards';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
 const KPI_COLUMNS = { 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' };
+// Tyre / AdBlue / Centring cards: side by side on wide screens, stacked below that.
+const SECTION_COLUMNS = { 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3' };
 
 function KpiCell({ label, value, detail, detailTone = 'text-steel-500', valueClass = 'text-xl sm:text-2xl', to, className = '' }) {
   const body = (
@@ -48,11 +53,17 @@ export default function DashboardPage() {
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [siteId, setSiteId] = useState('');
-  const [siteCost, setSiteCost] = useState(null);
+  // The one period every month-based figure on the Dashboard follows. This month until the user picks another.
+  const [range, setRange] = useState(() => ({ from: currentMonth(), to: currentMonth() }));
+  const [cost, setCost] = useState(null);
   const [costError, setCostError] = useState(null);
   const [siteFleet, setSiteFleet] = useState(null);
   const [fleetError, setFleetError] = useState(null);
-  const [selectedMonth, setSelectedMonth] = useState(null);
+
+  // What the dashboard shows follows what the user may open: costs need fuel or stock access, and so on.
+  const showFuel = can('FUEL', 'READ');
+  const showParts = can('STOCK', 'READ');
+  const showCosts = showFuel || showParts;
 
   const load = useCallback(async () => {
     setError(null);
@@ -69,18 +80,16 @@ export default function DashboardPage() {
     load();
   }, [load]);
 
+  // Costs month by month for the site and period. While another period loads, the last one stays on screen: the card
+  // names its own period, so it never misleads. Another site's figures are cleared instead.
   useEffect(() => {
+    if (!showCosts || refreshKey === 0) return undefined;
     setCostError(null);
-    if (!siteId) {
-      setSiteCost(null);
-      return undefined;
-    }
     let cancelled = false;
-    setSiteCost((current) => (current?.siteId === siteId ? current : null));
     dashboardApi
-      .monthlyCost({ siteId })
+      .monthlyCost({ siteId: siteId || undefined, from: range.from, to: range.to })
       .then((response) => {
-        if (!cancelled) setSiteCost({ siteId, monthly: response.data.monthly });
+        if (!cancelled) setCost({ siteId, monthly: response.data.monthly, range: response.data.range });
       })
       .catch((err) => {
         if (!cancelled) setCostError(err.message);
@@ -88,7 +97,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [siteId, refreshKey]);
+  }, [showCosts, siteId, range.from, range.to, refreshKey]);
 
   useEffect(() => {
     setFleetError(null);
@@ -123,18 +132,22 @@ export default function DashboardPage() {
   );
   const linkSiteId = canPickSite && siteId ? siteId : undefined;
 
-  // What the dashboard shows follows what the user may open: costs need fuel or stock access, and so on.
-  const showFuel = can('FUEL', 'READ');
-  const showParts = can('STOCK', 'READ');
-  const showCosts = showFuel || showParts;
   const showTeam = can('USERS', 'VIEW_TEAM');
-  // Several sites in scope: compare them side by side.
-  const showBreakdown = !siteId && (isAdmin ? siteOptions.length > 1 : (siteIds?.length ?? 0) > 1);
-  const breakdown = useSiteBreakdown({ enabled: showBreakdown && refreshKey > 0, refreshKey });
 
-  const monthly = siteId ? siteCost?.monthly : data?.monthly;
-  const currentMonth = monthly?.[monthly.length - 1];
-  const month = monthly ? (monthly.find((m) => m.month === selectedMonth) ?? currentMonth) : null;
+  // Tyres, AdBlue and Centring: one card each, for whichever modules the user may open.
+  const showTyres = can('TYRE', 'READ');
+  const showAdBlue = can('ADBLUE', 'READ');
+  const showCentring = can('CENTRING', 'READ');
+  const tyres = useDashboardSection(dashboardApi.tyres, { enabled: showTyres && refreshKey > 0, siteId, range, refreshKey });
+  const adblue = useDashboardSection(dashboardApi.adblue, { enabled: showAdBlue && refreshKey > 0, siteId, range, refreshKey });
+  const centring = useDashboardSection(dashboardApi.centring, { enabled: showCentring && refreshKey > 0, siteId, range, refreshKey });
+  const sections = [
+    showTyres && { key: 'tyres', state: tyres, Card: TyreCard, label: 'Loading tyres' },
+    showAdBlue && { key: 'adblue', state: adblue, Card: AdBlueCard, label: 'Loading AdBlue' },
+    showCentring && { key: 'centring', state: centring, Card: CentringCard, label: 'Loading centring' },
+  ].filter(Boolean);
+
+  const siteCost = cost && cost.siteId === siteId ? cost : null;
 
   const title = siteId
     ? `Overview · ${siteNames[siteId] ?? 'Site'}`
@@ -161,20 +174,25 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-3">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 md:flex-nowrap">
         <h1 className="min-w-0 truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{title}</h1>
-        {canPickSite && (
-          <div className="w-full sm:w-56 sm:shrink-0">
-            <Select searchable aria-label="Site for compliance and running cost" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
-              <option value="">{isAdmin ? 'All sites' : 'All your sites'}</option>
-              {siteOptions.map(([id, name]) => (
-                <option key={id} value={id} data-added={id}>
-                  {name}
-                </option>
-              ))}
-            </Select>
+        <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:shrink-0">
+          <div className="w-full sm:flex-1 md:w-56 md:flex-none">
+            <MonthRangePicker value={range} onChange={setRange} />
           </div>
-        )}
+          {canPickSite && (
+            <div className="w-full sm:flex-1 md:w-56 md:flex-none">
+              <Select searchable aria-label="Dashboard site" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
+                <option value="">{isAdmin ? 'All sites' : 'All your sites'}</option>
+                {siteOptions.map(([id, name]) => (
+                  <option key={id} value={id} data-added={id}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+        </div>
       </div>
 
       <Alert tone="error">{error}</Alert>
@@ -194,19 +212,7 @@ export default function DashboardPage() {
 
           <Alert tone="error">{fleetError}</Alert>
 
-          {(showBreakdown || showTeam) && (
-            <div className={`grid gap-3 ${showBreakdown && showTeam ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]' : ''}`}>
-              {showBreakdown &&
-                (breakdown.error ? (
-                  <Alert tone="error">{breakdown.error}</Alert>
-                ) : breakdown.data ? (
-                  <SiteBreakdownCard data={breakdown.data} onSelectSite={setSiteId} />
-                ) : (
-                  <CardPlaceholder label="Loading sites" />
-                ))}
-              {showTeam && <TeamCard refreshKey={refreshKey} />}
-            </div>
-          )}
+          {showTeam && <TeamCard refreshKey={refreshKey} />}
 
           <div
             className={`grid gap-3 ${
@@ -220,13 +226,24 @@ export default function DashboardPage() {
             {showCosts &&
               (costError ? (
                 <Alert tone="error">{costError}</Alert>
-              ) : month ? (
-                <RunningCostCard trend={monthly} selected={month.month} onSelect={setSelectedMonth} showFuel={showFuel} showParts={showParts} />
+              ) : siteCost ? (
+                <RunningCostCard
+                  trend={siteCost.monthly}
+                  range={siteCost.range}
+                  onSelect={(month) => setRange({ from: month, to: month })}
+                  showFuel={showFuel}
+                  showParts={showParts}
+                />
               ) : (
                 <CardPlaceholder label="Loading site costs" />
               ))}
 
-            {showCosts && (month ? <UsageCard month={month} showFuel={showFuel} showParts={showParts} /> : !costError && <CardPlaceholder label="Loading usage" />)}
+            {showCosts &&
+              (siteCost ? (
+                <UsageCard month={periodTotals(siteCost.monthly, siteCost.range)} range={siteCost.range} showFuel={showFuel} showParts={showParts} />
+              ) : (
+                !costError && <CardPlaceholder label="Loading usage" />
+              ))}
 
             {showMaintenance &&
               (maintenance.error ? (
@@ -237,6 +254,20 @@ export default function DashboardPage() {
                 <CardPlaceholder label="Loading maintenance" />
               ))}
           </div>
+
+          {sections.length > 0 && (
+            <div className={`grid gap-3 ${SECTION_COLUMNS[sections.length] ?? ''}`}>
+              {sections.map(({ key, state, Card, label }) =>
+                state.error ? (
+                  <Alert key={key} tone="error">{state.error}</Alert>
+                ) : state.data ? (
+                  <Card key={key} data={state.data} />
+                ) : (
+                  <CardPlaceholder key={key} label={label} />
+                )
+              )}
+            </div>
+          )}
 
           {compliance.error ? <Alert tone="error">{compliance.error}</Alert> : compliance.data && <DocTypeTable data={compliance.data} siteId={linkSiteId} />}
         </>
