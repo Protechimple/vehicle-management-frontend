@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { machineryApi } from '../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import Can from '../components/Can';
 import AssetPhoto from '../components/AssetPhoto';
 import { useAuth } from '../context/AuthContext';
@@ -149,6 +149,7 @@ export default function MachineryListPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3' : ''}`}
         activeCount={countActiveFilters(filters, ['status', 'siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'status', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'status', 'siteId'])) : undefined}
         search={
           <Input
             placeholder="Search RCPL, asset ID, name, model, chassis..."

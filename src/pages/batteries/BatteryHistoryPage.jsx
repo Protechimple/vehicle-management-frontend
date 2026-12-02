@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { formatReading } from '../../components/batteries/BatteryForms';
 import { useAuth } from '../../context/AuthContext';
@@ -181,6 +181,7 @@ export default function BatteryHistoryPage() {
       <FilterBar
         className="sm:grid-cols-2 lg:grid-cols-5"
         activeCount={countActiveFilters(filters, ['eventType', 'dateFrom', 'dateTo', 'siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'eventType', 'dateFrom', 'dateTo', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'eventType', 'dateFrom', 'dateTo', 'siteId'])) : undefined}
         search={<Input placeholder="Battery no., serial or vehicle no." value={filters.search} onChange={setFilter('search')} />}
       >
         <Select aria-label="What happened" value={filters.eventType} onChange={setFilter('eventType')}>

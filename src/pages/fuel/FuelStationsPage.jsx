@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fuelStationsApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 
@@ -184,6 +184,7 @@ export default function FuelStationsPage() {
       <FilterBar
         className="sm:max-w-md sm:grid-cols-2"
         activeCount={countActiveFilters(filters, ['status'])}
+        onClear={countActiveFilters(filters, ['search', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'status'])) : undefined}
         search={
           <Input
             placeholder="Search by name..."

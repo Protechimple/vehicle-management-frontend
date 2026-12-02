@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { purchasesApi, assetIssuesApi, stockTransfersApi, stockAdjustmentsApi, listAll } from '../../api/client';
 
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -242,6 +242,7 @@ export default function StockMovementsPage() {
       <FilterBar
         className="sm:grid-cols-3 sm:max-w-2xl"
         activeCount={countActiveFilters(filters, ['type'])}
+        onClear={countActiveFilters(filters, ['search', 'type']) ? () => setFilters((f) => resetFilters(f, ['search', 'type'])) : undefined}
         search={
           <Input
             placeholder="Reference, Reg. no. or RCPL..."

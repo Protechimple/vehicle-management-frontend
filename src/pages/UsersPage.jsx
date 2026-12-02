@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usersApi, sitesApi, listAll } from '../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, RoleBadge, Select, Spinner, FilterBar, countActiveFilters } from '../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, RoleBadge, Select, Spinner, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import MemberAccessDialog from '../components/access/MemberAccessDialog';
 import { MEMBER_ROLES, MULTI_SITE_ROLES, roleLabel } from '../config/permissions';
 import { NewPasswordFields, useFormFields, validateNewPassword } from '../components/profile/AccountForms';
@@ -548,6 +548,7 @@ export default function UsersPage() {
           base="-mx-5 -mt-4 mb-1 grid gap-3 border-b border-steel-200 px-5 py-3"
           className="sm:grid-cols-2 lg:grid-cols-4"
           activeCount={countActiveFilters(filters, ['role', 'siteId', 'status'])}
+          onClear={countActiveFilters(filters, ['search', 'role', 'siteId', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'role', 'siteId', 'status'])) : undefined}
           search={<Input aria-label="Search by name or email" placeholder="Search name or email" value={filters.search} onChange={setFilter('search')} />}
         >
           <Select aria-label="Filter by role" value={filters.role} onChange={setFilter('role')}>

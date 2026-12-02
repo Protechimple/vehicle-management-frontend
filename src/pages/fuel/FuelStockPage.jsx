@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { siteFuelStockApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { ENTRY_TYPE, STORABLE_FUEL_TYPES, formatCurrency, formatDateOnly, formatLitres, todayDateOnly } from '../../config/fuel';
@@ -261,6 +261,7 @@ function MovementsTab({ picksSite, siteNames }) {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
         activeCount={countActiveFilters(filters, ['siteId', 'fuelType', 'entryType', 'dateFrom', 'dateTo'])}
+        onClear={countActiveFilters(filters, ['siteId', 'fuelType', 'entryType', 'dateFrom', 'dateTo']) ? () => setFilters((f) => resetFilters(f, ['siteId', 'fuelType', 'entryType', 'dateFrom', 'dateTo'])) : undefined}
       >
         <SiteFilter picksSite={picksSite} siteNames={siteNames} value={filters.siteId} onChange={update('siteId')} />
         <FuelTypeFilter value={filters.fuelType} onChange={update('fuelType')} />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { fuelCollectionsApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -172,6 +172,7 @@ export default function FuelCollectionsPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
         activeCount={countActiveFilters(filters, ['status', 'siteId', 'dateFrom', 'dateTo'])}
+        onClear={countActiveFilters(filters, ['search', 'status', 'siteId', 'dateFrom', 'dateTo']) ? () => setFilters((f) => resetFilters(f, ['search', 'status', 'siteId', 'dateFrom', 'dateTo'])) : undefined}
         search={<Input placeholder="Search FC no, bill no or carrier reg..." title="Search by collection number, bill number or carrier vehicle registration number"value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />}
       >
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
