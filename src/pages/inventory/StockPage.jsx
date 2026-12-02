@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { stockApi, itemsApi, sitesApi, listAll } from '../../api/client';
+import { Link } from 'react-router-dom';
+import { stockApi, itemsApi, sitesApi, stockTransfersApi, listAll } from '../../api/client';
+import { formatCurrency, formatDateOnly } from '../../config/fuel';
 import { Alert, Badge, Button, Input, Modal, Pagination, Select, Spinner, Table } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -210,8 +212,56 @@ function ListPagination({ pagination, onPageChange }) {
   );
 }
 
+// Stock that has left one site and not yet reached the other: it belongs to neither site's balance until received.
+function InTransit({ siteId }) {
+  const [transfers, setTransfers] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    stockTransfersApi
+      .list({ status: 'in_transit', limit: 100 })
+      .then((r) => !cancelled && setTransfers(r.data))
+      .catch(() => !cancelled && setTransfers([]));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const rows = (transfers ?? []).filter((t) => !siteId || String(t.fromSiteId) === String(siteId) || String(t.toSiteId) === String(siteId));
+  if (rows.length === 0) return null;
+  const total = rows.reduce((sum, t) => sum + (t.totalCost ?? 0), 0);
+
+  const columns = [
+    {
+      key: 'number',
+      label: 'Transfer',
+      render: (t) => (
+        <Link to={`/inventory/stock-transfers/${t.id}`} className="font-semibold text-brand-600 hover:underline">
+          {t.transferNumber}
+        </Link>
+      ),
+    },
+    { key: 'route', label: 'From → To', render: (t) => `${t.fromSiteName ?? '—'} → ${t.toSiteName ?? '—'}` },
+    { key: 'date', label: 'Sent on', render: (t) => formatDateOnly(t.transferDate) },
+    { key: 'items', label: 'Items', render: (t) => (t.items ?? []).map((i) => `${i.itemName} × ${i.quantity.toLocaleString('en-IN')}`).join(', ') },
+    { key: 'value', label: 'Value (incl. GST)', align: 'right', render: (t) => formatCurrency(t.totalCost) },
+  ];
+
+  return (
+    <div className="mt-6">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold text-steel-900">In transit</h2>
+        <p className="text-xs text-steel-500">Left the sending site, not yet received · {formatCurrency(total)}</p>
+      </div>
+      <div className="rounded border border-warning-500 bg-surface">
+        <Table columns={columns} rows={rows} getRowKey={(t) => t.id} />
+      </div>
+    </div>
+  );
+}
+
 export default function StockPage() {
-  const { role, canPickSite } = useAuth();
+  const { role, canPickSite, can } = useAuth();
   // Admins, and anyone with several sites, choose which site; everyone else always works at their one site.
   const picksSite = canPickSite;
 
@@ -478,6 +528,8 @@ export default function StockPage() {
           </>
         )}
       </div>
+
+      {tab === 'balances' && can('STOCK_TRANSFER', 'READ') && <InTransit siteId={picksSite ? filters.siteId : ''} />}
 
       <BatchesModal balance={batchesFor} siteName={batchesFor ? siteNames[batchesFor.siteId] : null} onClose={() => setBatchesFor(null)} />
     </div>

@@ -6,7 +6,19 @@ import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useLastValidPage from '../../hooks/useLastValidPage';
-import { ENTRY_TYPES, EntryDateCell, EntryTypeBadge, entryDateTime, entryDetail, entryPlace, formatQuantity, useCentringSites } from '../../components/centring/centringCommon';
+import {
+  DISPATCH_STATUSES,
+  DispatchStatusBadge,
+  ENTRY_TYPES,
+  EntryDateCell,
+  EntryTypeBadge,
+  dispatchStatusLabel,
+  entryDateTime,
+  entryDetail,
+  entryPlace,
+  formatQuantity,
+  useCentringSites,
+} from '../../components/centring/centringCommon';
 import { formatCurrency, formatDateOnly } from '../../config/fuel';
 
 // All the items of a movement added up. Items counted in different units are totalled per unit, e.g. "20 Nos + 5 Sqm".
@@ -36,7 +48,8 @@ export default function CentringMovementsPage() {
   const [params, setParams] = useSearchParams();
   const itemId = params.get('item') ?? '';
   // Opened from a row of Centring Stock: start on that item at that site.
-  const [filters, setFilters] = useState({ search: '', entryType: '', siteId: params.get('site') ?? '', dateFrom: '', dateTo: '', page: 1 });
+  const [filters, setFilters] = useState({ search: '', entryType: '', dispatchStatus: params.get('status') ?? '', siteId: params.get('site') ?? '', dateFrom: '', dateTo: '', page: 1 });
+  const [incoming, setIncoming] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [notice] = useState(location.state?.message ?? null);
@@ -44,6 +57,18 @@ export default function CentringMovementsPage() {
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true, state: null });
   }, [location, navigate]);
+
+  // Dispatches on their way to the user's sites, waiting to be received.
+  useEffect(() => {
+    let cancelled = false;
+    centringApi
+      .listEntries({ incoming: 'true', limit: 1 })
+      .then((r) => !cancelled && setIncoming(r.pagination.total))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +78,7 @@ export default function CentringMovementsPage() {
         .listEntries({
           search: filters.search || undefined,
           entryType: filters.entryType || undefined,
+          dispatchStatus: filters.dispatchStatus || undefined,
           siteId: filters.siteId || undefined,
           dateFrom: filters.dateFrom || undefined,
           dateTo: filters.dateTo || undefined,
@@ -93,7 +119,12 @@ export default function CentringMovementsPage() {
     {
       key: 'details',
       label: 'Details',
-      render: (r) => <span className="block max-w-56 min-w-28 text-sm wrap-break-word text-steel-700">{entryDetail(r) || '—'}</span>,
+      render: (r) => (
+        <div className="flex max-w-56 min-w-28 flex-col items-start gap-1">
+          <span className="text-sm wrap-break-word whitespace-normal text-steel-700">{entryDetail(r) || (r.entryType === 'dispatch' ? '' : '—')}</span>
+          {r.entryType === 'dispatch' && <DispatchStatusBadge entry={r} />}
+        </div>
+      ),
     },
     // The items themselves are on the movement's own page (click the reference).
     {
@@ -117,6 +148,7 @@ export default function CentringMovementsPage() {
     const { data } = await listAll(centringApi.listEntries, {
       search: filters.search || undefined,
       entryType: filters.entryType || undefined,
+      dispatchStatus: filters.dispatchStatus || undefined,
       siteId: filters.siteId || undefined,
       dateFrom: filters.dateFrom || undefined,
       dateTo: filters.dateTo || undefined,
@@ -129,6 +161,7 @@ export default function CentringMovementsPage() {
       filters: [
         ...(filters.search.trim() ? [{ label: 'Search', value: filters.search.trim() }] : []),
         ...(filters.entryType ? [{ label: 'Type', value: ENTRY_TYPES[filters.entryType].label }] : []),
+        ...(filters.dispatchStatus ? [{ label: 'Dispatch status', value: DISPATCH_STATUSES[filters.dispatchStatus].label }] : []),
         ...(siteName ? [{ label: 'Site', value: siteName }] : []),
         ...(itemName ? [{ label: 'Item', value: itemName }] : []),
         ...(filters.dateFrom ? [{ label: 'From', value: formatDateOnly(filters.dateFrom) }] : []),
@@ -149,7 +182,12 @@ export default function CentringMovementsPage() {
             { key: 'reference', label: 'Reference', width: '13%', render: (e) => [e.entryNumber, ENTRY_TYPES[e.entryType]?.label] },
             { key: 'date', label: 'Date', width: '13%', render: (e) => entryDateTime(e) },
             { key: 'site', label: 'Site', width: seesCost ? '18%' : '21%', render: (e) => entryPlace(e) },
-            { key: 'details', label: 'Details', width: seesCost ? '19%' : '24%', render: (e) => entryDetail(e) || '—' },
+            {
+              key: 'details',
+              label: 'Details',
+              width: seesCost ? '19%' : '24%',
+              render: (e) => (e.entryType === 'dispatch' ? [entryDetail(e), dispatchStatusLabel(e)].filter(Boolean) : entryDetail(e) || '—'),
+            },
             {
               key: 'quantity',
               label: 'Total quantity',
@@ -170,7 +208,7 @@ export default function CentringMovementsPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Centring Movements</h1>
-          <p className="mt-1 text-steel-500">Everything that happened to centring stock at your sites: bought, issued, moved, or adjusted.</p>
+          <p className="mt-1 text-steel-500">Everything that happened to centring stock at your sites: bought, dispatched, scrapped, or adjusted.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />
@@ -186,16 +224,32 @@ export default function CentringMovementsPage() {
 
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
+      {incoming > 0 && (
+        <Alert tone="warning">
+          {incoming === 1 ? '1 dispatch is' : `${incoming} dispatches are`} on the way to your {incoming === 1 ? 'site' : 'sites'}, waiting to be received.{' '}
+          <Link to="/centring/stock?tab=transit" className="font-semibold underline">
+            Receive in Centring Stock › In Transit
+          </Link>
+        </Alert>
+      )}
 
       <FilterBar
-        className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
-        activeCount={countActiveFilters(filters, ['entryType', 'siteId', 'dateFrom', 'dateTo'])}
-        search={<Input placeholder="Reference, bill no. or purpose" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+        className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+        activeCount={countActiveFilters(filters, ['entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo'])}
+        search={<Input placeholder="Reference, bill, vehicle, driver" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
       >
         <Select aria-label="Type" value={filters.entryType} onChange={(e) => setFilter('entryType', e.target.value)}>
           <option value="">All types</option>
           {Object.entries(ENTRY_TYPES).map(([type, meta]) => (
             <option key={type} value={type}>
+              {meta.label}
+            </option>
+          ))}
+        </Select>
+        <Select aria-label="Dispatch status" value={filters.dispatchStatus} onChange={(e) => setFilter('dispatchStatus', e.target.value)}>
+          <option value="">Any status</option>
+          {Object.entries(DISPATCH_STATUSES).map(([status, meta]) => (
+            <option key={status} value={status}>
               {meta.label}
             </option>
           ))}
@@ -232,7 +286,7 @@ export default function CentringMovementsPage() {
               rows={result.data}
               getRowKey={(r) => r.id}
               emptyMessage={
-                filters.search || filters.entryType || filters.siteId || filters.dateFrom || filters.dateTo
+                filters.search || filters.entryType || filters.dispatchStatus || filters.siteId || filters.dateFrom || filters.dateTo
                   ? 'No movements match these filters.'
                   : 'No movements yet. Start with a purchase.'
               }

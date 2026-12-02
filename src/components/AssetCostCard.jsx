@@ -8,6 +8,7 @@ const PARTS = [
   { key: 'maintenance', label: 'Maintenance cost' },
   { key: 'inventory', label: 'Inventory cost' },
   { key: 'tyres', label: 'Tyre cost' },
+  { key: 'batteries', label: 'Battery cost' },
 ];
 
 export default function AssetCostCard({ assetType, asset }) {
@@ -38,7 +39,7 @@ export default function AssetCostCard({ assetType, asset }) {
         error ? null : <Spinner label="Loading costs" />
       ) : (
         <>
-          <dl className="grid gap-3 sm:grid-cols-3">
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {PARTS.map((part) => (
               <div key={part.key} className="min-w-0 rounded border border-steel-200 bg-steel-50 px-4 py-3">
                 <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{part.label}</dt>

@@ -27,10 +27,12 @@ function StatusBadge({ status }) {
   const tone =
     status === 'completed' || status === 'received'
       ? 'success'
-      : status === 'fully_reversed'
+      : status === 'fully_reversed' || status === 'cancelled'
         ? 'neutral'
-        : 'warning';
-  return <Badge tone={tone}>{status.replaceAll('_', ' ')}</Badge>;
+        : status === 'closed'
+          ? 'danger'
+          : 'warning';
+  return <Badge tone={tone}>{status === 'closed' ? 'closed short' : status.replaceAll('_', ' ')}</Badge>;
 }
 
 function toRows(purchases, issues, transfers, adjustments) {

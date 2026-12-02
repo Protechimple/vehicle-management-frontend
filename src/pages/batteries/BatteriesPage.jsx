@@ -60,7 +60,7 @@ export default function BatteriesPage() {
   // Admins, and anyone with several sites, choose which site; everyone else always works at their one site.
   const picksSite = canPickSite;
   const siteNames = useSiteNames();
-  const [filters, setFilters] = useState({ status: location.state?.status ?? '', search: '', siteId: '', page: 1 });
+  const [filters, setFilters] = useState({ status: location.state?.status ?? '', warranty: location.state?.warranty ?? '', search: '', siteId: '', page: 1 });
   const [result, setResult] = useState(null);
   const [counts, setCounts] = useState(null);
   const [error, setError] = useState(null);
@@ -75,7 +75,7 @@ export default function BatteriesPage() {
     setError(null);
     try {
       const [list, summary] = await Promise.all([
-        batteriesApi.list({ status: active.status || undefined, search: active.search || undefined, siteId: active.siteId || undefined, page: active.page }),
+        batteriesApi.list({ status: active.status || undefined, warranty: active.warranty || undefined, search: active.search || undefined, siteId: active.siteId || undefined, page: active.page }),
         batteriesApi.summary({ siteId: active.siteId || undefined }),
       ]);
       setResult(list);
@@ -131,6 +131,7 @@ export default function BatteriesPage() {
   async function buildPrintReport() {
     const { data } = await listAll(batteriesApi.list, {
       status: filters.status || undefined,
+      warranty: filters.warranty || undefined,
       search: filters.search || undefined,
       siteId: filters.siteId || undefined,
     });
@@ -139,6 +140,7 @@ export default function BatteriesPage() {
       title: 'Batteries',
       filters: [
         ...(filters.status ? [{ label: 'Status', value: STATUS_BY_VALUE[filters.status]?.label ?? filters.status }] : []),
+        ...(filters.warranty ? [{ label: 'Warranty', value: 'Ends in the next 30 days' }] : []),
         ...(filters.search.trim() ? [{ label: 'Search', value: filters.search.trim() }] : []),
         ...(filters.siteId ? [{ label: 'Site', value: siteNames[filters.siteId] ?? '—' }] : []),
       ],
@@ -199,6 +201,15 @@ export default function BatteriesPage() {
 
       <StatusTabs active={filters.status} counts={counts} onChange={(status) => setFilter('status', status)} />
 
+      {filters.warranty && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-warning-50 px-3 py-1 font-semibold text-warning-600">Warranty ends in the next 30 days</span>
+          <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={() => setFilter('warranty', '')}>
+            Show all
+          </button>
+        </div>
+      )}
+
       <FilterBar
         className={`${picksSite ? 'sm:grid-cols-2 lg:max-w-3xl' : 'sm:max-w-md'}`}
         activeCount={countActiveFilters(filters, ['siteId'])}
@@ -221,7 +232,7 @@ export default function BatteriesPage() {
           <Spinner label="Loading batteries" />
         ) : (
           <>
-            <Table columns={columns} rows={result.data} getRowKey={(r) => r.id} emptyMessage={filters.search || filters.siteId ? 'No batteries match your search.' : EMPTY[filters.status]} />
+            <Table columns={columns} rows={result.data} getRowKey={(r) => r.id} emptyMessage={filters.warranty ? 'No battery warranty ends in the next 30 days.' : filters.search || filters.siteId ? 'No batteries match your search.' : EMPTY[filters.status]} />
             <Pagination page={result.pagination.page} pages={result.pagination.pages} total={result.pagination.total} onPageChange={(page) => setFilters((f) => ({ ...f, page }))} />
           </>
         )}

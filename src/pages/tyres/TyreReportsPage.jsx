@@ -132,6 +132,13 @@ export function CostReport({ data }) {
         <span className="font-semibold">{t.fitted}</span> fitted · <span className="font-semibold">{t.atRemould}</span> at remould
         {t.sparesAdded ? ` · ${t.sparesAdded} spare tyres added in this period` : ''}
       </p>
+      {/* Tyres moved between sites keep their purchase cost: the sending site gives that value away, the receiving site gains it. */}
+      {(t.transfersIn?.tyres > 0 || t.transfersOut?.tyres > 0) && (
+        <p className="-mt-2 mb-4 text-sm text-steel-600">
+          Transferred in: <span className="font-semibold">{count(t.transfersIn.tyres, 'tyre')}</span> ({formatCurrency(t.transfersIn.value)}) · Transferred out:{' '}
+          <span className="font-semibold">{count(t.transfersOut.tyres, 'tyre')}</span> ({formatCurrency(t.transfersOut.value)}) · at purchase cost
+        </p>
+      )}
       <ReportTable title="By tyre type" noun="tyre type" rows={data.byType} columns={typeColumns} getRowKey={(r) => r.tyreTypeId} searchText={(r) => `${r.tyreTypeLabel ?? ''} ${r.tyreSize ?? ''}`} emptyMessage="No tyres yet." />
       <ReportTable className="mt-4" title="By supplier" noun="supplier" rows={data.bySupplier} columns={supplierColumns} getRowKey={(r) => r.key} searchText={(r) => r.supplierName ?? ''} emptyMessage="No tyre purchases in this period." />
     </>
