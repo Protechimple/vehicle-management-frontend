@@ -101,6 +101,8 @@ export default function MonthRangePicker({ value, onChange }) {
       </button>
 
       {open && (
+        // Opens from the box's left edge on phones and tablets, where the box is the left one of two side by side;
+        // from its right edge on wide screens, where it sits at the right of the header.
         <div
           role="dialog"
           aria-label="Choose the Dashboard period"
@@ -110,7 +112,7 @@ export default function MonthRangePicker({ value, onChange }) {
               close();
             }
           }}
-          className="absolute right-0 z-50 mt-1 w-[min(20rem,calc(100vw-1.5rem))] rounded border border-steel-200 bg-surface p-3 shadow-lg"
+          className="absolute left-0 z-50 mt-1 w-[min(20rem,calc(100vw-1.5rem))] md:right-0 md:left-auto rounded border border-steel-200 bg-surface p-3 shadow-lg"
         >
           <div className="flex items-center justify-between">
             <button
