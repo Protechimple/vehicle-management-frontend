@@ -21,6 +21,7 @@ import VehicleImportPage from './pages/VehicleImportPage';
 import MachineryListPage from './pages/MachineryListPage';
 import MachineryFormPage from './pages/MachineryFormPage';
 import MachineryDetailPage from './pages/MachineryDetailPage';
+import MachineryImportPage from './pages/MachineryImportPage';
 import SitesPage from './pages/SitesPage';
 import SiteManagementPage from './pages/site-management/SiteManagementPage';
 import ItemCatalogPage from './pages/inventory/ItemCatalogPage';
@@ -164,6 +165,7 @@ export default function App() {
         <Route path="/vehicles/:id/edit" element={<ProtectedRoute anyOf={[['VEHICLE', 'UPDATE']]}><VehicleFormPage /></ProtectedRoute>} />
         <Route path="/machinery" element={<ProtectedRoute anyOf={[['MACHINERY', 'READ']]}><MachineryListPage /></ProtectedRoute>} />
         <Route path="/machinery/new" element={<ProtectedRoute anyOf={[['MACHINERY', 'CREATE']]}><MachineryFormPage /></ProtectedRoute>} />
+        <Route path="/machinery/import" element={<ProtectedRoute anyOf={[['MACHINERY', 'CREATE']]}><MachineryImportPage /></ProtectedRoute>} />
         <Route path="/machinery/:id" element={<ProtectedRoute anyOf={[['MACHINERY', 'READ']]}><MachineryDetailPage /></ProtectedRoute>} />
         <Route path="/machinery/:id/edit" element={<ProtectedRoute anyOf={[['MACHINERY', 'UPDATE']]}><MachineryFormPage /></ProtectedRoute>} />
         <Route

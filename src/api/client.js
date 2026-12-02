@@ -327,6 +327,9 @@ export const machineryApi = {
   history: (id) => api.get(`/machinery/${id}/history`),
   costs: (id) => api.get(`/machinery/${id}/costs`),
   rcplAvailability: (params) => api.get(`/machinery/rcpl-availability${toQueryString(params)}`),
+  downloadImportTemplate: async () => saveBlob(await fetchBlob('/machinery/import/template'), 'machinery-import-template.xlsx'),
+  importPreview: (file) => sendForm('POST', '/machinery/import/preview', sheetForm(file)),
+  importCommit: (file) => sendForm('POST', '/machinery/import', sheetForm(file)),
 };
 
 export const sitesApi = {
