@@ -177,12 +177,12 @@ export default function DashboardPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-3">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 md:flex-nowrap">
         <h1 className="min-w-0 truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{title}</h1>
-        <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:shrink-0">
-          <div className="w-full sm:flex-1 md:w-56 md:flex-none">
+        <div className="flex w-full gap-2 md:w-auto md:shrink-0">
+          <div className="min-w-0 flex-1 md:w-56 md:flex-none">
             <MonthRangePicker value={range} onChange={setRange} />
           </div>
           {canPickSite && (
-            <div className="w-full sm:flex-1 md:w-56 md:flex-none">
+            <div className="min-w-0 flex-1 md:w-56 md:flex-none">
               <Select searchable aria-label="Dashboard site" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
                 <option value="">{isAdmin ? 'All sites' : 'All your sites'}</option>
                 {siteOptions.map(([id, name]) => (
