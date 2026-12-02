@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -490,6 +490,7 @@ export default function CentringStockPage() {
           <FilterBar
             className="sm:grid-cols-3 lg:max-w-4xl"
             activeCount={countActiveFilters(filters, ['siteId', 'categoryId'])}
+            onClear={countActiveFilters(filters, ['search', 'siteId', 'categoryId']) ? () => setFilters((f) => resetFilters(f, ['search', 'siteId', 'categoryId'])) : undefined}
             search={<Input placeholder="Search item" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
           >
             <Select aria-label="Site" value={filters.siteId} onChange={(e) => setFilter('siteId', e.target.value)}>
@@ -600,6 +601,7 @@ export default function CentringStockPage() {
           <FilterBar
             className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
             activeCount={countActiveFilters(history, ['siteId', 'itemId', 'entryType', 'dateFrom', 'dateTo'])}
+            onClear={countActiveFilters(history, ['siteId', 'itemId', 'entryType', 'dateFrom', 'dateTo']) ? () => setHistory((f) => resetFilters(f, ['siteId', 'itemId', 'entryType', 'dateFrom', 'dateTo'])) : undefined}
           >
             <Select aria-label="Site" value={history.siteId} onChange={(e) => setHistoryFilter('siteId', e.target.value)}>
               {siteOptions}

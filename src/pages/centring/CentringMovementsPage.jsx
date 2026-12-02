@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -236,6 +236,7 @@ export default function CentringMovementsPage() {
       <FilterBar
         className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
         activeCount={countActiveFilters(filters, ['entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo'])}
+        onClear={countActiveFilters(filters, ['search', 'entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo']) ? () => setFilters((f) => resetFilters(f, ['search', 'entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo'])) : undefined}
         search={<Input placeholder="Reference, bill, vehicle, driver" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
       >
         <Select aria-label="Type" value={filters.entryType} onChange={(e) => setFilter('entryType', e.target.value)}>

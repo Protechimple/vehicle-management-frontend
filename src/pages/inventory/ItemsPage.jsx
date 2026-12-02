@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { itemsApi, itemCategoriesApi, unitsOfMeasureApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import useLastValidPage from '../../hooks/useLastValidPage';
@@ -366,6 +366,7 @@ export default function ItemsPage() {
       <FilterBar
         className="sm:grid-cols-2 sm:max-w-md"
         activeCount={countActiveFilters(filters, ['status'])}
+        onClear={countActiveFilters(filters, ['search', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'status'])) : undefined}
         search={
           <Input
             placeholder="Search by name..."

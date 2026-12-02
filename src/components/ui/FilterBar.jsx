@@ -6,7 +6,8 @@ import Input from './Input';
 // (e.g. "sm:grid-cols-2 lg:grid-cols-4"), and the wrappers below become `display: contents`, so they do not affect it.
 // On phones only the search box stays visible; the other filters fold behind a "Filters" button, in a two-column panel.
 // `base` is the row's own spacing (default `mb-4 grid gap-3`), for pages that place the row differently.
-export default function FilterBar({ search, activeCount = 0, className = '', base = 'mb-4 grid gap-3', children }) {
+// `onClear`, passed only while a filter or the search is set, shows a "Clear filters" button that resets them all.
+export default function FilterBar({ search, activeCount = 0, className = '', base = 'mb-4 grid gap-3', onClear, children }) {
   // A page opened with a filter already set (a link such as ?docsMissing=true) shows the panel, so the filter is visible.
   const [open, setOpen] = useState(activeCount > 0);
   // Some filters only exist for some users (the site list is hidden for a single-site user): with none left there is
@@ -42,6 +43,16 @@ export default function FilterBar({ search, activeCount = 0, className = '', bas
       {hasFilters && (
         <div className={`${open ? 'grid' : 'hidden'} min-w-0 grid-cols-2 gap-3 sm:contents max-sm:[&>*]:min-w-0`}>
           {phoneLayout(filters)}
+          {onClear && (
+            // Phones: the last row of the panel. From `sm` up: its own row under the filters, on the right.
+            <button
+              type="button"
+              onClick={onClear}
+              className="col-span-full justify-self-end rounded px-1 text-sm font-semibold text-brand-600 hover:text-brand-700 hover:underline max-sm:order-last"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -84,6 +95,14 @@ export function FilterDate({ label, className = '', ...props }) {
       <Input type="date" {...props} />
     </label>
   );
+}
+
+// `values` with each of `keys` back at its default ('' unless given in `defaults`), and back on page 1 when paged.
+export function resetFilters(values, keys, defaults = {}) {
+  const reset = { ...values };
+  for (const key of keys) reset[key] = defaults[key] ?? '';
+  if ('page' in reset) reset.page = 1;
+  return reset;
 }
 
 // How many of `keys` differ from their default ('' unless given in `defaults`), for the "Filters" button's badge.

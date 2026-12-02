@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { vehiclesApi } from '../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import Can from '../components/Can';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
@@ -177,6 +177,7 @@ export default function VehiclesListPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
         activeCount={countActiveFilters(filters, ['status', 'docsMissing', 'siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'status', 'docsMissing', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'status', 'docsMissing', 'siteId'])) : undefined}
         search={
           <Input
             placeholder="Search asset ID, registration, model..."

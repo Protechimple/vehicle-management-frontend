@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { fuelTransactionsApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -278,6 +278,7 @@ export default function FuelIssuesPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4 xl:grid-cols-7' : 'lg:grid-cols-4 xl:grid-cols-6'}`}
         activeCount={countActiveFilters(filters, ['assetType', 'source', 'siteId', 'dateFrom', 'dateTo', 'status'])}
+        onClear={countActiveFilters(filters, ['search', 'assetType', 'source', 'siteId', 'dateFrom', 'dateTo', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'assetType', 'source', 'siteId', 'dateFrom', 'dateTo', 'status'])) : undefined}
         search={<Input placeholder="Search asset ID, RCPL or registration no..." title="Search by asset ID, machinery RCPL or vehicle registration number"value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} disabled={Boolean(assetFilter)} />}
       >
         <Select value={assetFilter ? assetFilter.assetType : filters.assetType} onChange={(e) => updateFilter('assetType', e.target.value)} disabled={Boolean(assetFilter)}>

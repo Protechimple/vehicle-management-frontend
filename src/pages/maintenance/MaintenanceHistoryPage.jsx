@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listAll, maintenanceApi } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import MaintenanceDialogs from '../../components/maintenance/MaintenanceDialogs';
@@ -219,6 +219,7 @@ export default function MaintenanceHistoryPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4 min-[90rem]:grid-cols-8' : 'lg:grid-cols-4 xl:grid-cols-7'}`}
         activeCount={countActiveFilters(filters, ['assetType', 'type', 'stage', 'siteId', 'dateFrom', 'dateTo', 'status'])}
+        onClear={countActiveFilters(filters, ['search', 'assetType', 'type', 'stage', 'siteId', 'dateFrom', 'dateTo', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'assetType', 'type', 'stage', 'siteId', 'dateFrom', 'dateTo', 'status'])) : undefined}
         search={<Input placeholder="Search asset ID, RCPL or registration no..." title="Search by asset ID, machinery RCPL or vehicle registration number" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} disabled={Boolean(assetFilter)} />}
       >
         <Select value={assetFilter ? assetFilter.assetType : filters.assetType} onChange={(e) => updateFilter('assetType', e.target.value)} disabled={Boolean(assetFilter)} aria-label="Asset type">

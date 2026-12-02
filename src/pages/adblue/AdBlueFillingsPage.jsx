@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adblueApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -203,6 +203,7 @@ export default function AdBlueFillingsPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}
         activeCount={countActiveFilters(filters, ['assetType', 'siteId', 'dateFrom', 'dateTo', 'status'])}
+        onClear={countActiveFilters(filters, ['search', 'assetType', 'siteId', 'dateFrom', 'dateTo', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'assetType', 'siteId', 'dateFrom', 'dateTo', 'status'])) : undefined}
         search={
           <Input
             placeholder="Search asset ID, RCPL or registration no..."

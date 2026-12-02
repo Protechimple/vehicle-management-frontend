@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { complianceApi } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import { AssetCell, assetDetailPath } from '../../components/maintenance/MaintenanceCells';
 import { useAuth } from '../../context/AuthContext';
@@ -223,6 +223,7 @@ export default function ComplianceDocumentsPage() {
       <FilterBar
         className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
         activeCount={countActiveFilters(filters, ['expiry', 'docType', 'assetType', 'siteId'], { expiry: assetFilter ? '' : 'ATTENTION' })}
+        onClear={countActiveFilters(filters, ['search', 'expiry', 'docType', 'assetType', 'siteId'], { expiry: assetFilter ? '' : 'ATTENTION' }) ? () => setFilters((f) => resetFilters(f, ['search', 'expiry', 'docType', 'assetType', 'siteId'], { expiry: assetFilter ? '' : 'ATTENTION' })) : undefined}
         search={
           <Input
             placeholder="Search asset, registration, RCPL or number..."

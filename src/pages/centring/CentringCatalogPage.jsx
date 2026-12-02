@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import useLastValidPage from '../../hooks/useLastValidPage';
 
@@ -303,6 +303,7 @@ function CatalogTab({ tabKey }) {
       <FilterBar
         className={`sm:grid-cols-2 ${config.filterByCategory ? 'lg:grid-cols-3' : ''} lg:max-w-4xl`}
         activeCount={countActiveFilters(filters, ['categoryId', 'status'])}
+        onClear={countActiveFilters(filters, ['search', 'categoryId', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'categoryId', 'status'])) : undefined}
         search={<Input placeholder="Search…" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
       >
         {config.filterByCategory && (

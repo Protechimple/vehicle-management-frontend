@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, BatteryForm, BatteryStatusBadge, actionsFor } from '../../components/batteries/BatteryForms';
@@ -213,6 +213,7 @@ export default function BatteriesPage() {
       <FilterBar
         className={`${picksSite ? 'sm:grid-cols-2 lg:max-w-3xl' : 'sm:max-w-md'}`}
         activeCount={countActiveFilters(filters, ['siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'siteId'])) : undefined}
         search={<Input placeholder="Search battery no., serial, brand or vehicle no." value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
       >
         {picksSite && (
