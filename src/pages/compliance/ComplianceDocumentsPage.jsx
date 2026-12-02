@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { complianceApi } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import { AssetCell, assetDetailPath } from '../../components/maintenance/MaintenanceCells';
 import { useAuth } from '../../context/AuthContext';
@@ -33,7 +33,7 @@ function SummaryTile({ label, value, tone, active, onClick }) {
       onClick={onClick}
       aria-pressed={active}
       className={[
-        'rounded border bg-surface px-4 py-3 text-left transition-colors hover:bg-steel-50',
+        'flex min-w-0 flex-col rounded border bg-surface px-3 py-2.5 text-left transition-colors hover:bg-steel-50 sm:px-4 sm:py-3',
         active ? 'border-brand-600 ring-1 ring-brand-600' : 'border-steel-200',
       ].join(' ')}
     >
@@ -188,7 +188,7 @@ export default function ComplianceDocumentsPage() {
       )}
 
       {summary && (
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <SummaryTile
             label="Critical — expired"
             value={summary.expired}
@@ -220,13 +220,18 @@ export default function ComplianceDocumentsPage() {
         </div>
       )}
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-        <Input
-          placeholder="Search asset, registration, RCPL or number..."
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
-          disabled={Boolean(assetFilter)}
-        />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+        activeCount={countActiveFilters(filters, ['expiry', 'docType', 'assetType', 'siteId'], { expiry: assetFilter ? '' : 'ATTENTION' })}
+        search={
+          <Input
+            placeholder="Search asset, registration, RCPL or number..."
+            value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+            disabled={Boolean(assetFilter)}
+          />
+        }
+      >
         <Select value={filters.expiry} onChange={(e) => updateFilter('expiry', e.target.value)} aria-label="Expiry">
           {EXPIRY_FILTER_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -262,7 +267,7 @@ export default function ComplianceDocumentsPage() {
             ))}
           </Select>
         )}
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

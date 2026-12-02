@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { listAll, tyresApi } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, AddSparesForm, TyreActionForm, TyreStatusBadge, TyreWhere, actionsFor } from '../../components/tyres/TyreForms';
@@ -209,7 +209,7 @@ export default function TyreStoresPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Tyre Stores</h1>
           <p className="mt-1 text-steel-500">Every tyre and where it is.</p>
@@ -217,7 +217,7 @@ export default function TyreStoresPage() {
         <div className="flex flex-wrap gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />
           <Can resource="TYRE" action="CREATE">
-            <div className="flex flex-wrap gap-2">
+            <div className="contents">
               <Can resource="TYRE" action="TRANSFER">
                 <Button variant="secondary" as={Link} to="/tyres/transfers/new">
                   Transfer tyres
@@ -239,8 +239,12 @@ export default function TyreStoresPage() {
 
       <StoreTabs active={filters.status} counts={summary?.counts} onChange={(status) => setFilter('status', status)} />
 
-      <div className={`mb-3 grid gap-3 ${picksSite ? 'sm:grid-cols-2 lg:max-w-3xl' : 'sm:max-w-md'}`}>
-        <Input placeholder="Search tyre ID, serial, brand, size or vehicle no." value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
+      <FilterBar
+        base="mb-3 grid gap-3"
+        className={`${picksSite ? 'sm:grid-cols-2 lg:max-w-3xl' : 'sm:max-w-md'}`}
+        activeCount={countActiveFilters(filters, ['siteId'])}
+        search={<Input placeholder="Search tyre ID, serial, brand, size or vehicle no." value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+      >
         {picksSite && (
           <Select aria-label="Site" value={filters.siteId} onChange={(e) => setFilter('siteId', e.target.value)}>
             <option value="">All sites</option>
@@ -251,7 +255,7 @@ export default function TyreStoresPage() {
             ))}
           </Select>
         )}
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

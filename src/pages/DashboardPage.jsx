@@ -11,6 +11,7 @@ import TeamCard from '../components/dashboard/TeamCard';
 import { AdBlueCard, CentringCard, TyreCard, useDashboardSection } from '../components/dashboard/ModuleCards';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
+import { breakable } from '../utils/amount';
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -24,7 +25,7 @@ function KpiCell({ label, value, detail, detailTone = 'text-steel-500', valueCla
       <span className="truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{label}</span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className={`truncate text-[13px] ${detailTone}`}>{detail}</span>
-        <span className={`ml-auto max-w-full truncate font-semibold tracking-tight text-steel-900 tabular-nums ${valueClass}`}>{value}</span>
+        <span className={`ml-auto max-w-full font-semibold tracking-tight text-steel-900 tabular-nums ${valueClass}`}>{breakable(value)}</span>
       </span>
     </>
   );

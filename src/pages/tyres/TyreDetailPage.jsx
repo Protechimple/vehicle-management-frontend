@@ -5,12 +5,13 @@ import { Alert, Button, Card, Spinner, Table, BackLink } from '../../components/
 import Can from '../../components/Can';
 import { ACTIONS, TyreActionForm, TyreStatusBadge, TyreWhere, actionsFor } from '../../components/tyres/TyreForms';
 import { EVENT_LABELS, assetTyresPath, formatCurrency, formatNumber, formatRunTotals, formatWhen, meterUnit } from '../../config/tyres';
+import { breakable } from '../../utils/amount';
 
 function Tile({ label, value, hint }) {
   return (
-    <div className="rounded border border-steel-200 bg-surface px-3 py-2.5">
+    <div className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5">
       <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-      <dd className="mt-0.5 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
+      <dd className="mt-0.5 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
       {hint && <dd className="text-xs text-steel-500">{hint}</dd>}
     </div>
   );
@@ -74,7 +75,7 @@ export default function TyreDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/tyres/stores" label="Tyre Stores" />
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">

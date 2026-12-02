@@ -5,6 +5,7 @@ import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '..
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { STORABLE_FUEL_TYPES, formatCurrency, formatLitres, todayDateOnly } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 const EMPTY_ROW = { containerCount: '', litresPerContainer: '' };
 
@@ -302,7 +303,7 @@ export default function FuelCollectionFormPage() {
               </div>
               <div>
                 <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">Amount</p>
-                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{formatCurrency(amount)}</p>
+                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{breakable(formatCurrency(amount))}</p>
               </div>
             </div>
           </div>

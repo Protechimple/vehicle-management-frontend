@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Input, Select, Spinner, Tabs } from '../../components/ui';
+import { Alert, Select, Spinner, Tabs, FilterDate } from '../../components/ui';
 import ReportTable from '../../components/ReportTable';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { assetTyresPath, formatCurrency, formatNumber, meterUnit, todayDateOnly } from '../../config/tyres';
+import { breakable } from '../../utils/amount';
 
 const TABS = [
   { value: 'assets', label: 'By vehicle & machine' },
@@ -16,10 +17,10 @@ function Tiles({ items }) {
   return (
     <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       {items.map(([label, value, hint]) => (
-        <div key={label} className="rounded border border-steel-200 bg-surface px-3 py-2.5">
+        <div key={label} className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5">
           <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-0.5 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
-          {hint && <dd className="text-xs text-steel-500">{hint}</dd>}
+          <dd className="mt-0.5 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
+          {hint && <dd className="text-xs text-steel-500">{breakable(hint)}</dd>}
         </div>
       ))}
     </dl>
@@ -182,9 +183,9 @@ export default function TyreReportsPage() {
         <p className="mt-1 text-steel-500">Tyre cost for each vehicle and machine, and where the tyre money went. Leave the dates empty to see all records.</p>
       </div>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} max={filters.dateTo || todayDateOnly()} onChange={set('dateFrom')} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} min={filters.dateFrom || undefined} max={todayDateOnly()} onChange={set('dateTo')} />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4 max-sm:[&>:not(label)]:col-span-2">
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} max={filters.dateTo || todayDateOnly()} onChange={set('dateFrom')} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} min={filters.dateFrom || undefined} max={todayDateOnly()} onChange={set('dateTo')} />
         {picksSite && (
           <Select aria-label="Site" value={filters.siteId} onChange={set('siteId')}>
             <option value="">All sites</option>

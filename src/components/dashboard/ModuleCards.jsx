@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DashboardCard from './DashboardCard';
 import { periodHeading } from './period';
+import { breakable } from '../../utils/amount';
 
 // Dashboard sections for Tyres, AdBlue and Centring. Every card has the same shape: the Dashboard's period as a row of boxes
 // with the key figure of each kind of entry, then "In store now" as a two-column list of what is held.
@@ -56,13 +57,14 @@ function MonthBoxes({ range, boxes }) {
             style={{ borderLeftColor: 'var(--color-chart-fuel-selected)' }}
           >
             <span className="truncate text-[13px] text-steel-700">{label}</span>
-            <span className="truncate text-[length:min(1.0625rem,16cqi)] leading-tight font-semibold tracking-tight text-steel-900 tabular-nums" title={value}>
-              {value}
+            {/* Wraps after a digit-group comma rather than cutting a long (crore) amount short. */}
+            <span className="text-[length:min(1.0625rem,16cqi)] leading-tight font-semibold tracking-tight text-steel-900 tabular-nums" title={value}>
+              {breakable(value)}
             </span>
             {/* A list of details is shown one per line. */}
             {(Array.isArray(detail) ? detail : [detail]).map((line, index) => (
               <span key={line} className={`${index === 0 ? 'mt-0.5' : ''} text-xs leading-snug text-steel-500`}>
-                {line}
+                {breakable(line)}
               </span>
             ))}
           </Link>
@@ -85,7 +87,7 @@ function StoreList({ rows }) {
                 {label}
               </Link>
             </dt>
-            <dd className="shrink-0 font-semibold text-steel-900 tabular-nums">{value}</dd>
+            <dd className="min-w-0 text-right font-semibold text-steel-900 tabular-nums">{breakable(value)}</dd>
           </div>
         ))}
       </dl>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { machineryApi, vehiclesApi } from '../api/client';
 import { Alert, Card, Spinner } from './ui';
 import { formatCurrency } from '../config/fuel';
+import { breakable } from '../utils/amount';
 
 const PARTS = [
   { key: 'maintenance', label: 'Maintenance cost' },
@@ -40,9 +41,9 @@ export default function AssetCostCard({ assetType, asset }) {
         <>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {PARTS.map((part) => (
-              <div key={part.key} className="rounded border border-steel-200 bg-steel-50 px-4 py-3">
+              <div key={part.key} className="min-w-0 rounded border border-steel-200 bg-steel-50 px-4 py-3">
                 <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{part.label}</dt>
-                <dd className="mt-1 text-xl font-semibold text-steel-900 tabular-nums">{formatCurrency(costs[part.key])}</dd>
+                <dd className="mt-1 text-lg font-semibold text-steel-900 tabular-nums sm:text-xl">{breakable(formatCurrency(costs[part.key]))}</dd>
               </div>
             ))}
           </dl>

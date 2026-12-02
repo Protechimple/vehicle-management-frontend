@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { externalFuelApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -219,7 +219,7 @@ export default function ExternalFuelPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">External Vehicle Fuel</h1>
           <p className="mt-1 text-steel-500">Fuel given from site stock to client, guest and other outside vehicles.</p>
@@ -237,13 +237,18 @@ export default function ExternalFuelPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4 xl:grid-cols-7' : 'lg:grid-cols-4 xl:grid-cols-6'}`}>
-        <Input
-          placeholder="Search vehicle no, party, driver..."
-          title="Search by vehicle number, party name, driver, entry number or slip number"
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
-        />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4 xl:grid-cols-7' : 'lg:grid-cols-4 xl:grid-cols-6'}`}
+        activeCount={countActiveFilters(filters, ['category', 'fuelType', 'siteId', 'dateFrom', 'dateTo', 'status'])}
+        search={
+          <Input
+            placeholder="Search vehicle no, party, driver..."
+            title="Search by vehicle number, party name, driver, entry number or slip number"
+            value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+          />
+        }
+      >
         <Select value={filters.category} onChange={(e) => updateFilter('category', e.target.value)}>
           <option value="">All categories</option>
           {Object.entries(EXTERNAL_CATEGORY).map(([value, label]) => (
@@ -270,13 +275,13 @@ export default function ExternalFuelPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           <option value="">Active entries</option>
           <option value="archived">Deleted entries</option>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

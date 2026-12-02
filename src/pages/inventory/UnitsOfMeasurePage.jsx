@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { unitsOfMeasureApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import useLastValidPage from '../../hooks/useLastValidPage';
@@ -180,7 +180,7 @@ export default function UnitsOfMeasurePage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Units of Measure</h1>
           <p className="mt-1 text-steel-500">The units items are stocked and issued in.</p>
@@ -192,12 +192,17 @@ export default function UnitsOfMeasurePage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 sm:max-w-md">
-        <Input
-          placeholder="Search by name..."
-          value={filters.search}
-          onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))}
-        />
+      <FilterBar
+        className="sm:grid-cols-2 sm:max-w-md"
+        activeCount={countActiveFilters(filters, ['status'])}
+        search={
+          <Input
+            placeholder="Search by name..."
+            value={filters.search}
+            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))}
+          />
+        }
+      >
         <Select
           value={filters.status}
           onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
@@ -208,7 +213,7 @@ export default function UnitsOfMeasurePage() {
             </option>
           ))}
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

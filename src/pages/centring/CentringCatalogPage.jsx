@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import useLastValidPage from '../../hooks/useLastValidPage';
 
@@ -300,8 +300,11 @@ function CatalogTab({ tabKey }) {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${config.filterByCategory ? 'lg:grid-cols-3' : ''} lg:max-w-4xl`}>
-        <Input placeholder="Search…" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
+      <FilterBar
+        className={`sm:grid-cols-2 ${config.filterByCategory ? 'lg:grid-cols-3' : ''} lg:max-w-4xl`}
+        activeCount={countActiveFilters(filters, ['categoryId', 'status'])}
+        search={<Input placeholder="Search…" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+      >
         {config.filterByCategory && (
           <Select aria-label="Category" value={filters.categoryId} onChange={(e) => setFilter('categoryId', e.target.value)}>
             <option value="">All categories</option>
@@ -316,7 +319,7 @@ function CatalogTab({ tabKey }) {
           <option value="">Active</option>
           <option value="archived">Archived</option>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

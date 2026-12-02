@@ -54,7 +54,7 @@ export default function TeamPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">My team</h1>
           <p className="mt-1 text-steel-500">Everyone who reports to you. Ask your Admin to add, move or deactivate someone.</p>

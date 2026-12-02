@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { siteFuelStockApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { ENTRY_TYPE, STORABLE_FUEL_TYPES, formatCurrency, formatDateOnly, formatLitres, todayDateOnly } from '../../config/fuel';
@@ -188,7 +188,7 @@ function StockTab({ picksSite, siteNames }) {
 
   return (
     <div>
-      <div className="mb-4 grid gap-3 sm:max-w-md sm:grid-cols-2">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
         <SiteFilter picksSite={picksSite} siteNames={siteNames} value={filters.siteId} onChange={(siteId) => setFilters((f) => ({ ...f, siteId }))} />
         <FuelTypeFilter value={filters.fuelType} onChange={(fuelType) => setFilters((f) => ({ ...f, fuelType }))} />
       </div>
@@ -258,7 +258,10 @@ function MovementsTab({ picksSite, siteNames }) {
 
   return (
     <div>
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+        activeCount={countActiveFilters(filters, ['siteId', 'fuelType', 'entryType', 'dateFrom', 'dateTo'])}
+      >
         <SiteFilter picksSite={picksSite} siteNames={siteNames} value={filters.siteId} onChange={update('siteId')} />
         <FuelTypeFilter value={filters.fuelType} onChange={update('fuelType')} />
         <Select value={filters.entryType} onChange={(e) => update('entryType')(e.target.value)}>
@@ -269,9 +272,9 @@ function MovementsTab({ picksSite, siteNames }) {
             </option>
           ))}
         </Select>
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => update('dateFrom')(e.target.value)} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => update('dateTo')(e.target.value)} />
-      </div>
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => update('dateFrom')(e.target.value)} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => update('dateTo')(e.target.value)} />
+      </FilterBar>
       <p className="mb-3 text-xs text-steel-500">Newest recorded first. Balance is the stock right after each movement was recorded.</p>
       <Alert tone="error">{error}</Alert>
       <div className="rounded border border-steel-200 bg-surface">

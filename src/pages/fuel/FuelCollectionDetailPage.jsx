@@ -182,7 +182,7 @@ export default function FuelCollectionDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/fuel/collections" label="Fuel collections" />
           <h1 className="mt-1 text-xl font-semibold text-steel-900">{collection.collectionNumber}</h1>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { batteriesApi } from '../../api/client';
-import { Alert, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Pagination, Select, Spinner, Table, FilterDate } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, formatDateOnly, todayDateOnly } from '../../config/batteries';
+import { breakable } from '../../utils/amount';
 
 const ASSET_PAGE_SIZE = 20;
 
@@ -16,12 +17,12 @@ const count = (value, strong = false) =>
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid gap-4 rounded border border-steel-200 bg-surface px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
       {items.map(([label, value, detail]) => (
-        <div key={label}>
+        <div key={label} className="min-w-0">
           <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
-          <dd className="mt-0.5 text-xs text-steel-500">{detail}</dd>
+          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
+          <dd className="mt-0.5 text-xs text-steel-500">{breakable(detail)}</dd>
         </div>
       ))}
     </dl>
@@ -174,7 +175,7 @@ export default function BatteryReportsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Battery Reports</h1>
           <p className="mt-1 text-steel-500">What batteries cost each site, and how batteries changed on each vehicle and machine.</p>
@@ -182,7 +183,7 @@ export default function BatteryReportsPage() {
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />
       </div>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${canPickSite ? 'lg:grid-cols-3' : ''} lg:max-w-4xl`}>
+      <div className={`mb-4 grid grid-cols-2 gap-3 ${canPickSite ? 'lg:grid-cols-3' : ''} lg:max-w-4xl max-sm:[&>:not(label)]:col-span-2`}>
         {canPickSite && (
           <Select aria-label="Site" value={filters.siteId} onChange={set('siteId')}>
             <option value="">All sites</option>
@@ -193,8 +194,8 @@ export default function BatteryReportsPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} max={filters.dateTo || todayDateOnly()} onChange={set('dateFrom')} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} min={filters.dateFrom || undefined} max={todayDateOnly()} onChange={set('dateTo')} />
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} max={filters.dateTo || todayDateOnly()} onChange={set('dateFrom')} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} min={filters.dateFrom || undefined} max={todayDateOnly()} onChange={set('dateTo')} />
       </div>
 
       <Alert tone="error">{error}</Alert>
