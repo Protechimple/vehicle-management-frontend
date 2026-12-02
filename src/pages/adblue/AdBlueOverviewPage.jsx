@@ -6,6 +6,7 @@ import Can from '../../components/Can';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, formatLitres } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 function Summary({ totals }) {
   const items = [
@@ -16,12 +17,12 @@ function Summary({ totals }) {
   ];
 
   return (
-    <dl className="mb-4 grid gap-4 rounded border border-steel-200 bg-surface px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
       {items.map(([label, value, detail]) => (
-        <div key={label}>
+        <div key={label} className="min-w-0">
           <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
-          <dd className="mt-0.5 text-xs text-steel-500 tabular-nums">{detail}</dd>
+          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
+          <dd className="mt-0.5 text-xs text-steel-500 tabular-nums">{breakable(detail)}</dd>
         </div>
       ))}
     </dl>
@@ -66,7 +67,7 @@ export default function AdBlueOverviewPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">AdBlue Overview</h1>
           <p className="mt-1 text-steel-500">{role === 'admin' ? 'AdBlue purchased, consumed and remaining at every site.' : picksSite ? 'AdBlue purchased, consumed and remaining at your sites.' : 'AdBlue purchased, consumed and remaining at your site.'}</p>

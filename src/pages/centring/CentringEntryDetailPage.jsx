@@ -80,7 +80,7 @@ export default function CentringEntryDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/centring/movements" label="Centring Movements" />
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">

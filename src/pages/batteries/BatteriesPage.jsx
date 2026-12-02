@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, BatteryForm, BatteryStatusBadge, actionsFor } from '../../components/batteries/BatteryForms';
@@ -179,7 +179,7 @@ export default function BatteriesPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Batteries</h1>
           <p className="mt-1 text-steel-500">Every battery and where it is. Use the button on a row to fit, change, repair or scrap it.</p>
@@ -199,8 +199,11 @@ export default function BatteriesPage() {
 
       <StatusTabs active={filters.status} counts={counts} onChange={(status) => setFilter('status', status)} />
 
-      <div className={`mb-4 grid gap-3 ${picksSite ? 'sm:grid-cols-2 lg:max-w-3xl' : 'sm:max-w-md'}`}>
-        <Input placeholder="Search battery no., serial, brand or vehicle no." value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
+      <FilterBar
+        className={`${picksSite ? 'sm:grid-cols-2 lg:max-w-3xl' : 'sm:max-w-md'}`}
+        activeCount={countActiveFilters(filters, ['siteId'])}
+        search={<Input placeholder="Search battery no., serial, brand or vehicle no." value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+      >
         {picksSite && (
           <Select aria-label="Site" value={filters.siteId} onChange={(e) => setFilter('siteId', e.target.value)}>
             <option value="">All sites</option>
@@ -211,7 +214,7 @@ export default function BatteriesPage() {
             ))}
           </Select>
         )}
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

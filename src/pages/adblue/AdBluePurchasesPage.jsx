@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adblueApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -169,7 +169,7 @@ export default function AdBluePurchasesPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">AdBlue Purchases</h1>
           <p className="mt-1 text-steel-500">AdBlue bought from suppliers and stored at a site.</p>
@@ -187,8 +187,11 @@ export default function AdBluePurchasesPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-        <Input placeholder="Search supplier..." aria-label="Search supplier" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+        activeCount={countActiveFilters(filters, ['siteId', 'dateFrom', 'dateTo', 'status'])}
+        search={<Input placeholder="Search supplier..." aria-label="Search supplier" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />}
+      >
         {picksSite && (
           <Select value={filters.siteId} onChange={(e) => updateFilter('siteId', e.target.value)}>
             <option value="">All sites</option>
@@ -199,13 +202,13 @@ export default function AdBluePurchasesPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           <option value="">Active entries</option>
           <option value="archived">Deleted entries</option>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

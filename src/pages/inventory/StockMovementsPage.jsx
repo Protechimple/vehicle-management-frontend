@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { purchasesApi, assetIssuesApi, stockTransfersApi, stockAdjustmentsApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -204,7 +205,7 @@ export default function StockMovementsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Stock Movements</h1>
           <p className="mt-1 text-steel-500">Everything that's happened to stock: bought in, issued out, moved, or corrected.</p>
@@ -236,12 +237,17 @@ export default function StockMovementsPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3 sm:max-w-2xl">
-        <Input
-          placeholder="Reference, Reg. no. or RCPL..."
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
-        />
+      <FilterBar
+        className="sm:grid-cols-3 sm:max-w-2xl"
+        activeCount={countActiveFilters(filters, ['type'])}
+        search={
+          <Input
+            placeholder="Reference, Reg. no. or RCPL..."
+            value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+          />
+        }
+      >
         <Select value={filters.type} onChange={(e) => updateFilter('type', e.target.value)}>
           {typeOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -249,7 +255,7 @@ export default function StockMovementsPage() {
             </option>
           ))}
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!rows ? (

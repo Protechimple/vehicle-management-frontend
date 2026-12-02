@@ -84,7 +84,7 @@ export default function StockTransferDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/inventory/movements" state={{ type: "TRANSFER" }} label="All stock transfers" />
           <h1 className="mt-1 text-xl font-semibold text-steel-900">{transfer.transferNumber}</h1>

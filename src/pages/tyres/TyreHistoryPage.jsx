@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listAll, tyresApi } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
@@ -172,7 +172,7 @@ export default function TyreHistoryPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Tyre History</h1>
           <p className="mt-1 text-steel-500">Everything that happened to every tyre, newest first.</p>
@@ -182,8 +182,11 @@ export default function TyreHistoryPage() {
 
       <Alert tone="error">{error}</Alert>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
-        <Input placeholder="Search tyre ID, brand, size, vehicle no..." title="Search by tyre ID, serial, brand, pattern, size, vehicle / machine number, shop or notes" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}
+        activeCount={countActiveFilters(filters, ['eventType', 'assetType', 'siteId', 'dateFrom', 'dateTo'])}
+        search={<Input placeholder="Search tyre ID, brand, size, vehicle no..." title="Search by tyre ID, serial, brand, pattern, size, vehicle / machine number, shop or notes" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />}
+      >
         <Select value={filters.eventType} onChange={(e) => updateFilter('eventType', e.target.value)} aria-label="Activity">
           <option value="">All activities</option>
           {ACTIVITIES.map((type) => (
@@ -207,9 +210,9 @@ export default function TyreHistoryPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
-      </div>
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

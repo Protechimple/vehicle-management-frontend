@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fuelStationsApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 
@@ -169,7 +169,7 @@ export default function FuelStationsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Fuel Stations</h1>
           <p className="mt-1 text-steel-500">The pumps your carrier vehicles buy fuel from.</p>
@@ -181,12 +181,17 @@ export default function FuelStationsPage() {
 
       <Alert tone="error">{error}</Alert>
 
-      <div className="mb-4 grid gap-3 sm:max-w-md sm:grid-cols-2">
-        <Input
-          placeholder="Search by name..."
-          value={filters.search}
-          onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))}
-        />
+      <FilterBar
+        className="sm:max-w-md sm:grid-cols-2"
+        activeCount={countActiveFilters(filters, ['status'])}
+        search={
+          <Input
+            placeholder="Search by name..."
+            value={filters.search}
+            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))}
+          />
+        }
+      >
         <Select value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}>
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -194,7 +199,7 @@ export default function FuelStationsPage() {
             </option>
           ))}
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

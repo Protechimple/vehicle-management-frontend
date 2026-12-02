@@ -231,7 +231,7 @@ export function SetupsView({ result }) {
           ['Tyres fitted', t.tyresNeeded ? `${t.fitted} / ${t.tyresNeeded}` : t.fitted, 'fitted / positions'],
           ['Spare tyres', t.spares, 'in the Spare Tyre Store'],
         ].map(([label, value, hint]) => (
-          <div key={label} className="rounded border border-steel-200 bg-surface px-3 py-2.5">
+          <div key={label} className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5">
             <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
             <dd className="mt-0.5 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
             <dd className="text-xs text-steel-500">{hint}</dd>
