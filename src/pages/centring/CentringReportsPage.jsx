@@ -29,6 +29,7 @@ const SITE_FIELDS = [
   ['received', 'Received'],
   ['dispatched', 'Dispatched'],
   ['scrapped', 'Scrapped'],
+  ['consumed', 'Used at work'],
   ['netLoss', 'Lost / adjusted'],
   ['closingValue', 'Closing value'],
 ];
@@ -95,6 +96,21 @@ export default function CentringReportsPage() {
     { key: 'vehicle', label: 'Vehicle', render: (m) => <span className="block max-w-36 min-w-20 text-sm whitespace-normal text-steel-700">{[m.vehicleLabel, m.driverName].filter(Boolean).join(' · ') || '—'}</span> },
     { key: 'received', label: 'Received', render: (m) => <span className="whitespace-nowrap">{formatDateOnly(m.receivedDate)}</span> },
   ];
+  // Issue and return, in quantities: bought, issued to workers and returned in the period; with workers and in store now.
+  const qty = (value, unit, strong = false) =>
+    value === 0 ? <span className="text-steel-400">—</span> : <span className={`whitespace-nowrap tabular-nums ${strong ? 'font-semibold text-steel-900' : ''}`}>{formatQuantity(value, unit)}</span>;
+  const issueColumns = [
+    { key: 'site', label: 'Site', render: (r) => <span className="block max-w-40 min-w-24 whitespace-normal">{r.siteName}</span> },
+    { key: 'item', label: 'Item', render: (r) => <span className="block max-w-48 min-w-24 font-semibold whitespace-normal text-steel-900">{r.itemName}</span> },
+    { key: 'purchased', label: 'Purchased', align: 'right', render: (r) => qty(r.purchased, r.unit) },
+    { key: 'issued', label: 'Issued', align: 'right', render: (r) => qty(r.issued, r.unit) },
+    { key: 'returned', label: 'Returned', align: 'right', render: (r) => qty(r.returned, r.unit) },
+    { key: 'used', label: 'Used', align: 'right', render: (r) => qty(r.used, r.unit) },
+    { key: 'damaged', label: 'Damaged', align: 'right', render: (r) => qty(r.damaged, r.unit) },
+    { key: 'lost', label: 'Lost', align: 'right', render: (r) => qty(r.lost, r.unit) },
+    { key: 'withWorkers', label: 'With workers now', align: 'right', render: (r) => qty(r.withWorkers, r.unit, true) },
+    { key: 'inStore', label: 'In store now', align: 'right', render: (r) => qty(r.inStore, r.unit, true) },
+  ];
   const supplierColumns = [
     { key: 'supplierName', label: 'Supplier', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
     { key: 'bills', label: 'Purchases', align: 'right', render: (r) => <span className="tabular-nums">{r.bills}</span> },
@@ -130,8 +146,8 @@ export default function CentringReportsPage() {
           getRowKey: (r) => r.siteId,
           emptyMessage: 'Nothing recorded yet.',
           columns: [
-            { key: 'site', label: 'Site', width: '16%', render: (r) => r.siteName },
-            ...SITE_FIELDS.map(([key, label]) => ({ key, label, align: 'right', width: '12%', render: (r) => (key === 'closingValue' ? formatCurrency(r[key]) : amount(r[key])) })),
+            { key: 'site', label: 'Site', width: '12%', render: (r) => r.siteName },
+            ...SITE_FIELDS.map(([key, label]) => ({ key, label, align: 'right', width: '11%', render: (r) => (key === 'closingValue' ? formatCurrency(r[key]) : amount(r[key])) })),
           ],
         },
         {
@@ -162,6 +178,26 @@ export default function CentringReportsPage() {
             { key: 'value', label: 'Value', align: 'right', width: '10%', render: (m) => amount(m.missingValue) },
             { key: 'vehicle', label: 'Vehicle', width: '10%', render: (m) => [m.vehicleLabel, m.driverName].filter(Boolean).join(' · ') || '—' },
             { key: 'received', label: 'Received', width: '8%', render: (m) => formatDateOnly(m.receivedDate) },
+          ],
+        },
+        {
+          title: 'Issue & return',
+          rows: report.issueReturn,
+          getRowKey: (r) => r.id,
+          emptyMessage: 'Nothing issued to workers in this period.',
+          columns: [
+            { key: 'site', label: 'Site', width: '13%', render: (r) => r.siteName },
+            { key: 'item', label: 'Item', width: '15%', render: (r) => r.itemName },
+            ...[
+              ['purchased', 'Purchased'],
+              ['issued', 'Issued'],
+              ['returned', 'Returned'],
+              ['used', 'Used'],
+              ['damaged', 'Damaged'],
+              ['lost', 'Lost'],
+              ['withWorkers', 'With workers now'],
+              ['inStore', 'In store now'],
+            ].map(([key, label]) => ({ key, label, align: 'right', width: '9%', render: (r) => (r[key] === 0 ? '—' : formatQuantity(r[key], r.unit)) })),
           ],
         },
         {
@@ -223,7 +259,7 @@ export default function CentringReportsPage() {
           </div>
           <p className="mb-6 text-xs text-steel-500">
             Each site&apos;s material is valued at that site&apos;s own average rate (incl. tax); a dispatch moves at the sending site&apos;s rate. For every site: Opening + Purchased + Received −
-            Dispatched − Scrapped − Lost = Closing. Material in transit or missing is at no site.
+            Dispatched − Scrapped − Used at work − Lost = Closing. Material in transit or missing is at no site.
           </p>
 
           <h2 className="mb-2 text-sm font-semibold text-steel-900">Scrap by site</h2>
@@ -235,6 +271,14 @@ export default function CentringReportsPage() {
           <div className="mb-6 rounded border border-steel-200 bg-surface">
             <Table columns={missingColumns} rows={data.missing} getRowKey={(m) => m.id} emptyMessage="Nothing went missing in this period." />
           </div>
+
+          <h2 className="mb-2 text-sm font-semibold text-steel-900">Issue &amp; return</h2>
+          <div className="mb-2 rounded border border-steel-200 bg-surface">
+            <Table columns={issueColumns} rows={data.issueReturn} getRowKey={(r) => r.id} emptyMessage="Nothing issued to workers in this period." />
+          </div>
+          <p className="mb-6 text-xs text-steel-500">
+            Quantities. Purchased, issued and returned are for the chosen period; with workers and in store are as of now. Material with the workers is still the site&apos;s, so it is in the values above.
+          </p>
 
           <h2 className="mb-2 text-sm font-semibold text-steel-900">Purchases by supplier</h2>
           <div className="rounded border border-steel-200 bg-surface">

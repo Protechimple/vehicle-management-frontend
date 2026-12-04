@@ -43,6 +43,8 @@ export const PERMISSIONS = Object.freeze({
     RECEIVE: BOTH,
     SCRAP: BOTH,
     ADJUST: BOTH,
+    ISSUE: BOTH,
+    RETURN: BOTH,
     DELETE: ADMIN_ONLY,
     VIEW_COST: ADMIN_ONLY,
   },

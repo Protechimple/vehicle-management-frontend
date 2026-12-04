@@ -3,11 +3,51 @@ import { fuelStationsApi } from '../../api/client';
 import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
+import { tidyName, validateLettersOnlyName, validateLocation } from '../../utils/placeValidation';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Active (default)' },
   { value: 'archived', label: 'Archived' },
 ];
+
+// Keep the phone rule in step with readPhone in the backend's fuelStation.service.js.
+const PHONE_CHARACTERS = /^\+?[0-9\s\-()]+$/;
+const PHONE_MESSAGE = 'Enter a valid Indian phone number: a 10-digit mobile (e.g. +91 98765 43210) or a landline with STD code (e.g. 020 2712 3456).';
+
+// Indian numbers only: 10 national digits (mobile starts 6–9, landline = STD code + number),
+// written bare, with a leading 0, or with +91 / 91.
+function validatePhone(value) {
+  const phone = value.trim();
+  if (!phone) return undefined;
+  if (!PHONE_CHARACTERS.test(phone)) return 'Phone can only contain digits, spaces and + - ( )';
+  const digits = phone.replace(/\D/g, '');
+  let national = null;
+  if (phone.startsWith('+')) {
+    if (digits.length === 12 && digits.startsWith('91')) national = digits.slice(2);
+  } else if (digits.length === 12 && digits.startsWith('91')) national = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith('0')) national = digits.slice(1);
+  else if (digits.length === 10) national = digits;
+  if (!national || !/^[1-9]\d{9}$/.test(national) || /^(\d)\1+$/.test(national)) return PHONE_MESSAGE;
+  return undefined;
+}
+
+// `initial` is the saved station on an edit, so values saved before these rules can stay as they are.
+function validatorsFor(initial) {
+  return {
+    stationName: (value) => validateLettersOnlyName(value, 'Station name', initial?.stationName),
+    location: (value) => validateLocation(value, initial?.location),
+    phone: validatePhone,
+  };
+}
+
+function validateStation(form, initial) {
+  const errors = {};
+  for (const [field, validate] of Object.entries(validatorsFor(initial))) {
+    const message = validate(form[field]);
+    if (message) errors[field] = message;
+  }
+  return errors;
+}
 
 function StationForm({ mode, initial, onCancel, onSaved }) {
   const [form, setForm] = useState({
@@ -16,20 +56,34 @@ function StationForm({ mode, initial, onCancel, onSaved }) {
     phone: initial?.phone ?? '',
   });
   const [error, setError] = useState(null);
+  const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
-  const update = (field) => (event) => setForm((f) => ({ ...f, [field]: event.target.value }));
+  const update = (field) => (event) => {
+    const value = event.target.value;
+    setForm((f) => ({ ...f, [field]: value }));
+    setErrors((e) => ({ ...e, [field]: undefined }));
+  };
+
+  // Check a field when the user leaves it, but don't nag about an empty field they only tabbed through.
+  const check = (field) => () => {
+    if (!form[field].trim()) return;
+    setErrors((e) => ({ ...e, [field]: validatorsFor(initial)[field](form[field]) }));
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError(null);
-    if (!form.stationName.trim()) {
-      setError('Enter the station name.');
-      return;
-    }
+    const found = validateStation(form, initial);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     setSubmitting(true);
     try {
-      const payload = { stationName: form.stationName, location: form.location || null, phone: form.phone || null };
+      const payload = {
+        stationName: tidyName(form.stationName),
+        location: form.location.trim() || null,
+        phone: form.phone.trim() || null,
+      };
       if (mode === 'create') await fuelStationsApi.create(payload);
       else await fuelStationsApi.update(initial.id, payload);
       onSaved();
@@ -44,19 +98,48 @@ function StationForm({ mode, initial, onCancel, onSaved }) {
     <form onSubmit={handleSubmit} noValidate>
       <Alert tone="error">{error}</Alert>
 
-      <Field label="Station name" required>
+      <Field label="Station name" required error={errors.stationName} hint="Letters and spaces only">
         {({ id, invalid, describedBy }) => (
-          <Input id={id} invalid={invalid} describedBy={describedBy} value={form.stationName} onChange={update('stationName')} maxLength={255} />
+          <Input
+            id={id}
+            invalid={invalid}
+            describedBy={describedBy}
+            value={form.stationName}
+            onChange={update('stationName')}
+            onBlur={check('stationName')}
+            maxLength={255}
+            placeholder="e.g. Shree Petroleum"
+          />
         )}
       </Field>
-      <Field label="Location">
+      <Field label="Location" error={errors.location}>
         {({ id, invalid, describedBy }) => (
-          <Input id={id} invalid={invalid} describedBy={describedBy} value={form.location} onChange={update('location')} maxLength={255} />
+          <Input
+            id={id}
+            invalid={invalid}
+            describedBy={describedBy}
+            value={form.location}
+            onChange={update('location')}
+            onBlur={check('location')}
+            maxLength={255}
+            placeholder="e.g. Chakan–Talegaon Road, Chakan"
+          />
         )}
       </Field>
-      <Field label="Phone">
+      <Field label="Phone" error={errors.phone}>
         {({ id, invalid, describedBy }) => (
-          <Input id={id} invalid={invalid} describedBy={describedBy} type="tel" inputMode="tel" value={form.phone} onChange={update('phone')} maxLength={30} />
+          <Input
+            id={id}
+            invalid={invalid}
+            describedBy={describedBy}
+            type="tel"
+            inputMode="tel"
+            value={form.phone}
+            onChange={update('phone')}
+            onBlur={check('phone')}
+            maxLength={20}
+            placeholder="e.g. +91 98765 43210"
+          />
         )}
       </Field>
 

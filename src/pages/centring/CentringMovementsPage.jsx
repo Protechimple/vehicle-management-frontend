@@ -9,10 +9,13 @@ import useLastValidPage from '../../hooks/useLastValidPage';
 import {
   DISPATCH_STATUSES,
   DispatchStatusBadge,
+  IssueStatusBadge,
+  NEW_ENTRY_TYPES,
   ENTRY_TYPES,
   EntryDateCell,
   EntryTypeBadge,
   dispatchStatusLabel,
+  issueStatusLabel,
   entryDateTime,
   entryDetail,
   entryPlace,
@@ -123,6 +126,7 @@ export default function CentringMovementsPage() {
         <div className="flex max-w-56 min-w-28 flex-col items-start gap-1">
           <span className="text-sm wrap-break-word whitespace-normal text-steel-700">{entryDetail(r) || (r.entryType === 'dispatch' ? '' : '—')}</span>
           {r.entryType === 'dispatch' && <DispatchStatusBadge entry={r} />}
+          {r.entryType === 'issue' && <IssueStatusBadge entry={r} />}
         </div>
       ),
     },
@@ -139,7 +143,7 @@ export default function CentringMovementsPage() {
       ),
     },
     ...(seesCost
-      ? [{ key: 'amount', label: 'Amount', align: 'right', render: (r) => <span className="whitespace-nowrap tabular-nums">{formatCurrency(r.totalAmount)}</span> }]
+      ? [{ key: 'amount', label: 'Amount', align: 'right', render: (r) => (r.totalAmount == null ? <span className="text-steel-400">—</span> : <span className="whitespace-nowrap tabular-nums">{formatCurrency(r.totalAmount)}</span>) }]
       : []),
   ];
 
@@ -186,7 +190,12 @@ export default function CentringMovementsPage() {
               key: 'details',
               label: 'Details',
               width: seesCost ? '19%' : '24%',
-              render: (e) => (e.entryType === 'dispatch' ? [entryDetail(e), dispatchStatusLabel(e)].filter(Boolean) : entryDetail(e) || '—'),
+              render: (e) =>
+                e.entryType === 'dispatch'
+                  ? [entryDetail(e), dispatchStatusLabel(e)].filter(Boolean)
+                  : e.entryType === 'issue'
+                    ? [entryDetail(e), issueStatusLabel(e)].filter(Boolean)
+                    : entryDetail(e) || '—',
             },
             {
               key: 'quantity',
@@ -195,7 +204,7 @@ export default function CentringMovementsPage() {
               width: seesCost ? '13%' : '16%',
               render: (e) => (e.lines.length > 1 ? [totalQuantity(e), itemCount(e)] : totalQuantity(e)),
             },
-            ...(seesCost ? [{ key: 'amount', label: 'Amount', align: 'right', width: '11%', render: (e) => formatCurrency(e.totalAmount) }] : []),
+            ...(seesCost ? [{ key: 'amount', label: 'Amount', align: 'right', width: '11%', render: (e) => (e.totalAmount == null ? '—' : formatCurrency(e.totalAmount)) }] : []),
             { key: 'by', label: 'By', width: '13%', render: (e) => e.createdByName ?? '—' },
           ],
         },
@@ -208,11 +217,11 @@ export default function CentringMovementsPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Centring Movements</h1>
-          <p className="mt-1 text-steel-500">Everything that happened to centring stock at your sites: bought, dispatched, scrapped, or adjusted.</p>
+          <p className="mt-1 text-steel-500">Everything that happened to centring stock at your sites: bought, dispatched, scrapped, adjusted, or issued to workers and returned.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />
-          {Object.entries(ENTRY_TYPES).map(([type, meta]) => (
+          {NEW_ENTRY_TYPES.map(([type, meta]) => (
             <Can key={type} resource="CENTRING" action={meta.action}>
               <Button as={Link} to={`/centring/${type}/new`} variant="secondary">
                 {meta.button}
@@ -234,7 +243,7 @@ export default function CentringMovementsPage() {
       )}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Input placeholder="Reference, bill, vehicle, driver" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
+        <Input placeholder="Reference, bill, vehicle, work" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
         <Select aria-label="Type" value={filters.entryType} onChange={(e) => setFilter('entryType', e.target.value)}>
           <option value="">All types</option>
           {Object.entries(ENTRY_TYPES).map(([type, meta]) => (
