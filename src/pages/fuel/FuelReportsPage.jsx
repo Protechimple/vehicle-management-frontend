@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fuelReportsApi } from '../../api/client';
-import { Alert, Input, Select, Spinner, Tabs } from '../../components/ui';
+import { Alert, Select, Spinner, Tabs, FilterDate } from '../../components/ui';
 import ReportTable from '../../components/ReportTable';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
@@ -13,6 +13,7 @@ import {
   formatTimeOnly,
   todayDateOnly,
 } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 const TABS = [
   { value: 'register', label: 'Site fuel register' },
@@ -35,12 +36,12 @@ function Pair({ amount }) {
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid gap-4 rounded border border-steel-200 bg-surface px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
       {items.map(([label, value, tone, detail]) => (
-        <div key={label}>
+        <div key={label} className="min-w-0">
           <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className={`mt-1 text-lg font-semibold tabular-nums ${tone ?? 'text-steel-900'}`}>{value}</dd>
-          {detail && <dd className="mt-0.5 text-xs text-steel-500 tabular-nums">{detail}</dd>}
+          <dd className={`mt-1 text-base font-semibold tabular-nums sm:text-lg ${tone ?? 'text-steel-900'}`}>{breakable(value)}</dd>
+          {detail && <dd className="mt-0.5 text-xs text-steel-500 tabular-nums">{breakable(detail)}</dd>}
         </div>
       ))}
     </dl>
@@ -425,17 +426,17 @@ export default function FuelReportsPage() {
         <p className="mt-1 text-steel-500">Stock, use and cost for any period.</p>
       </div>
 
-      <div className="mb-4 grid gap-3 sm:max-w-2xl sm:grid-cols-3">
-        <Input
-          type="date"
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-2xl sm:grid-cols-3 max-sm:[&>:not(label)]:col-span-2">
+        <FilterDate
+          label="From"
           aria-label="From date"
           title="From date"
           value={filters.dateFrom}
           max={filters.dateTo || undefined}
           onChange={(e) => setFilters((f) => ({ ...f, dateFrom: e.target.value }))}
         />
-        <Input
-          type="date"
+        <FilterDate
+          label="To"
           aria-label="To date"
           title="To date"
           value={filters.dateTo}

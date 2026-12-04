@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usersApi, sitesApi, listAll } from '../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, RoleBadge, Select, Spinner } from '../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, RoleBadge, Select, Spinner, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import MemberAccessDialog from '../components/access/MemberAccessDialog';
 import { MEMBER_ROLES, MULTI_SITE_ROLES, roleLabel } from '../config/permissions';
 import { NewPasswordFields, useFormFields, validateNewPassword } from '../components/profile/AccountForms';
@@ -525,7 +525,7 @@ export default function UsersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Organization users</h1>
           <p className="mt-1 text-steel-500">The Site Managers, Supervisors and Inventory Supervisors who sign in to work at your sites.</p>
@@ -544,8 +544,13 @@ export default function UsersPage() {
       </section>
 
       <Card>
-        <div className="-mx-5 -mt-4 mb-1 grid gap-3 border-b border-steel-200 px-5 py-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Input aria-label="Search by name or email" placeholder="Search name or email" value={filters.search} onChange={setFilter('search')} />
+        <FilterBar
+          base="-mx-5 -mt-4 mb-1 grid gap-3 border-b border-steel-200 px-5 py-3"
+          className="sm:grid-cols-2 lg:grid-cols-4"
+          activeCount={countActiveFilters(filters, ['role', 'siteId', 'status'])}
+          onClear={countActiveFilters(filters, ['search', 'role', 'siteId', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'role', 'siteId', 'status'])) : undefined}
+          search={<Input aria-label="Search by name or email" placeholder="Search name or email" value={filters.search} onChange={setFilter('search')} />}
+        >
           <Select aria-label="Filter by role" value={filters.role} onChange={setFilter('role')}>
             <option value="">All roles</option>
             {MEMBER_ROLES.map((role) => (
@@ -567,7 +572,7 @@ export default function UsersPage() {
             <option value="active">Active</option>
             <option value="inactive">Deactivated</option>
           </Select>
-        </div>
+        </FilterBar>
 
         {/* Scrolls sideways inside the card when wider than it. `relative` keeps the absolutely positioned "Actions"
             label inside the scroll box; without it the page itself scrolled sideways on phones and tablets. */}

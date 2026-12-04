@@ -15,6 +15,7 @@ import {
   nowTimeOnly,
   todayDateOnly,
 } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 function currentMeter(assetType, asset) {
   if (!asset) return null;
@@ -311,7 +312,7 @@ export default function FuelIssueFormPage() {
               </div>
               <div>
                 <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">Avg. cost / L</p>
-                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{stock.quantityOnHand > 0 ? formatCurrency(stock.averageCost) : '—'}</p>
+                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{stock.quantityOnHand > 0 ? breakable(formatCurrency(stock.averageCost)) : '—'}</p>
               </div>
               <div>
                 <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">In transit</p>
@@ -411,7 +412,7 @@ export default function FuelIssueFormPage() {
 
             <div className="mb-3 sm:col-span-2">
               <p className="mb-1.5 text-sm font-semibold text-steel-700">{form.source === 'SITE_STOCK' && !isEdit ? 'Estimated cost' : 'Cost'}</p>
-              <p className="text-lg font-semibold text-steel-900 tabular-nums">{formatCurrency(estimatedCost)}</p>
+              <p className="text-lg font-semibold text-steel-900 tabular-nums">{breakable(formatCurrency(estimatedCost))}</p>
               {form.source === 'SITE_STOCK' && !isEdit && <p className="mt-0.5 text-xs text-steel-500">Litres × the site's average cost at the moment you save.</p>}
             </div>
 

@@ -1,22 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { centringApi } from '../../api/client';
-import { Alert, Input, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Select, Spinner, Table, FilterDate } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { formatQuantity, useCentringSites } from '../../components/centring/centringCommon';
 import { formatCurrency, formatDateOnly } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 const money = (value, strong = false) =>
   value === 0 ? <span className="text-steel-400">—</span> : <span className={`whitespace-nowrap tabular-nums ${strong ? 'font-semibold text-steel-900' : ''}`}>{formatCurrency(value)}</span>;
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid gap-4 rounded border border-steel-200 bg-surface px-5 py-4 sm:grid-cols-2 lg:grid-cols-5">
+    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-5">
       {items.map(([label, value, detail]) => (
-        <div key={label}>
+        <div key={label} className="min-w-0">
           <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
-          <dd className="mt-0.5 text-xs text-steel-500">{detail}</dd>
+          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
+          <dd className="mt-0.5 text-xs text-steel-500">{breakable(detail)}</dd>
         </div>
       ))}
     </dl>
@@ -217,7 +218,7 @@ export default function CentringReportsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Centring Reports</h1>
           <p className="mt-1 text-steel-500">What each site held, bought, received, dispatched, scrapped and lost; what went missing on the way; and what scrap was worth.</p>
@@ -225,7 +226,7 @@ export default function CentringReportsPage() {
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />
       </div>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:max-w-4xl">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:max-w-4xl max-sm:[&>:not(label)]:col-span-2">
         <Select aria-label="Site" value={filters.siteId} onChange={set('siteId')}>
           <option value="">All sites</option>
           {(sites?.own ?? []).map((s) => (
@@ -234,8 +235,8 @@ export default function CentringReportsPage() {
             </option>
           ))}
         </Select>
-        <Input type="date" aria-label="From date" placeholder="From date" value={filters.dateFrom} onChange={set('dateFrom')} />
-        <Input type="date" aria-label="To date" placeholder="To date" value={filters.dateTo} onChange={set('dateTo')} />
+        <FilterDate label="From" aria-label="From date" placeholder="From date" value={filters.dateFrom} onChange={set('dateFrom')} />
+        <FilterDate label="To" aria-label="To date" placeholder="To date" value={filters.dateTo} onChange={set('dateTo')} />
       </div>
 
       <Alert tone="error">{error}</Alert>

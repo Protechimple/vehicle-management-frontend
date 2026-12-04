@@ -11,6 +11,7 @@ import TeamCard from '../components/dashboard/TeamCard';
 import { AdBlueCard, CentringCard, TyreCard, useDashboardSection } from '../components/dashboard/ModuleCards';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
+import { breakable } from '../utils/amount';
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -24,7 +25,7 @@ function KpiCell({ label, value, detail, detailTone = 'text-steel-500', valueCla
       <span className="truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{label}</span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className={`truncate text-[13px] ${detailTone}`}>{detail}</span>
-        <span className={`ml-auto max-w-full truncate font-semibold tracking-tight text-steel-900 tabular-nums ${valueClass}`}>{value}</span>
+        <span className={`ml-auto max-w-full font-semibold tracking-tight text-steel-900 tabular-nums ${valueClass}`}>{breakable(value)}</span>
       </span>
     </>
   );
@@ -176,12 +177,12 @@ export default function DashboardPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-3">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 md:flex-nowrap">
         <h1 className="min-w-0 truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{title}</h1>
-        <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:shrink-0">
-          <div className="w-full sm:flex-1 md:w-56 md:flex-none">
+        <div className="flex w-full gap-2 md:w-auto md:shrink-0">
+          <div className="min-w-0 flex-1 md:w-56 md:flex-none">
             <MonthRangePicker value={range} onChange={setRange} />
           </div>
           {canPickSite && (
-            <div className="w-full sm:flex-1 md:w-56 md:flex-none">
+            <div className="min-w-0 flex-1 md:w-56 md:flex-none">
               <Select searchable aria-label="Dashboard site" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
                 <option value="">{isAdmin ? 'All sites' : 'All your sites'}</option>
                 {siteOptions.map(([id, name]) => (

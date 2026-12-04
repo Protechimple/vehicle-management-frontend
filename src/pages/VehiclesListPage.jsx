@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { vehiclesApi } from '../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import Can from '../components/Can';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
@@ -145,7 +145,7 @@ export default function VehiclesListPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-steel-900">
             Vehicles
@@ -174,12 +174,18 @@ export default function VehiclesListPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-        <Input
-          placeholder="Search asset ID, registration, model..."
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
-        />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+        activeCount={countActiveFilters(filters, ['status', 'docsMissing', 'siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'status', 'docsMissing', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'status', 'docsMissing', 'siteId'])) : undefined}
+        search={
+          <Input
+            placeholder="Search asset ID, registration, model..."
+            value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+          />
+        }
+      >
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -208,7 +214,7 @@ export default function VehiclesListPage() {
             ))}
           </Select>
         )}
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

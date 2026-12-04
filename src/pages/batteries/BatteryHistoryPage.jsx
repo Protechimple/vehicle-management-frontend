@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { formatReading } from '../../components/batteries/BatteryForms';
 import { useAuth } from '../../context/AuthContext';
@@ -168,7 +168,7 @@ export default function BatteryHistoryPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Battery History</h1>
           <p className="mt-1 text-steel-500">Everything that happened to your batteries, newest first. Leave the dates empty to see all.</p>
@@ -178,8 +178,12 @@ export default function BatteryHistoryPage() {
 
       <Alert tone="error">{error}</Alert>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Input placeholder="Battery no., serial or vehicle no." value={filters.search} onChange={setFilter('search')} />
+      <FilterBar
+        className="sm:grid-cols-2 lg:grid-cols-5"
+        activeCount={countActiveFilters(filters, ['eventType', 'dateFrom', 'dateTo', 'siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'eventType', 'dateFrom', 'dateTo', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'eventType', 'dateFrom', 'dateTo', 'siteId'])) : undefined}
+        search={<Input placeholder="Battery no., serial or vehicle no." value={filters.search} onChange={setFilter('search')} />}
+      >
         <Select aria-label="What happened" value={filters.eventType} onChange={setFilter('eventType')}>
           <option value="">Everything</option>
           {Object.entries(EVENT_LABELS).map(([value, label]) => (
@@ -188,8 +192,8 @@ export default function BatteryHistoryPage() {
             </option>
           ))}
         </Select>
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} max={filters.dateTo || todayDateOnly()} onChange={setFilter('dateFrom')} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} min={filters.dateFrom || undefined} max={todayDateOnly()} onChange={setFilter('dateTo')} />
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} max={filters.dateTo || todayDateOnly()} onChange={setFilter('dateFrom')} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} min={filters.dateFrom || undefined} max={todayDateOnly()} onChange={setFilter('dateTo')} />
         {picksSite && (
           <Select aria-label="Site" value={filters.siteId} onChange={setFilter('siteId')}>
             <option value="">All sites</option>
@@ -200,7 +204,7 @@ export default function BatteryHistoryPage() {
             ))}
           </Select>
         )}
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

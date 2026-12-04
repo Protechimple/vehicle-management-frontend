@@ -450,7 +450,7 @@ export default function StockPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Stock</h1>
           <p className="mt-1 text-steel-500">
@@ -471,7 +471,7 @@ export default function StockPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className={`mb-4 grid gap-3 ${filterColumns(tab, picksSite)}`}>
+      <div className={`mb-4 grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 ${filterColumns(tab, picksSite)}`}>
         {picksSite && (
           <Select value={filters.siteId} onChange={(e) => updateFilter('siteId', e.target.value)}>
             <option value="">All sites</option>

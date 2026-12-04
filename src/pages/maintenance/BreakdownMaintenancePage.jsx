@@ -11,7 +11,7 @@ import { elapsedMinutes, formatDateTime, formatDuration } from '../../config/mai
 
 function Stat({ label, value, tone = 'text-steel-900' }) {
   return (
-    <div className="rounded border border-steel-200 bg-surface px-4 py-3">
+    <div className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
       <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</p>
       <p className={`mt-1 text-xl font-semibold tabular-nums ${tone}`}>{value}</p>
     </div>
@@ -62,7 +62,7 @@ export default function BreakdownMaintenancePage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Breakdown Maintenance</h1>
           <p className="mt-1 text-steel-500">
@@ -78,7 +78,7 @@ export default function BreakdownMaintenancePage() {
       <Alert tone="error">{error}</Alert>
 
       {rows && (
-        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
           <Stat label="Active breakdowns" value={rows.length} tone={rows.length ? 'text-danger-600' : 'text-steel-900'} />
           <Stat label="Combined downtime so far" value={rows.length ? formatDuration(totalDowntime) : '—'} />
           <Stat label="Longest current breakdown" value={rows.length ? formatDuration(longest) : '—'} />

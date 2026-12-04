@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listAll, maintenanceApi } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import MaintenanceDialogs from '../../components/maintenance/MaintenanceDialogs';
@@ -189,7 +189,7 @@ export default function MaintenanceHistoryPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Maintenance History</h1>
           <p className="mt-1 text-steel-500">Every preventive service and breakdown, newest first.</p>
@@ -216,8 +216,12 @@ export default function MaintenanceHistoryPage() {
         </div>
       )}
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4 min-[90rem]:grid-cols-8' : 'lg:grid-cols-4 xl:grid-cols-7'}`}>
-        <Input placeholder="Search asset ID, RCPL or registration no..." title="Search by asset ID, machinery RCPL or vehicle registration number" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} disabled={Boolean(assetFilter)} />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-4 min-[90rem]:grid-cols-8' : 'lg:grid-cols-4 xl:grid-cols-7'}`}
+        activeCount={countActiveFilters(filters, ['assetType', 'type', 'stage', 'siteId', 'dateFrom', 'dateTo', 'status'])}
+        onClear={countActiveFilters(filters, ['search', 'assetType', 'type', 'stage', 'siteId', 'dateFrom', 'dateTo', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'assetType', 'type', 'stage', 'siteId', 'dateFrom', 'dateTo', 'status'])) : undefined}
+        search={<Input placeholder="Search asset ID, RCPL or registration no..." title="Search by asset ID, machinery RCPL or vehicle registration number" value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} disabled={Boolean(assetFilter)} />}
+      >
         <Select value={assetFilter ? assetFilter.assetType : filters.assetType} onChange={(e) => updateFilter('assetType', e.target.value)} disabled={Boolean(assetFilter)} aria-label="Asset type">
           <option value="">All asset types</option>
           <option value="VEHICLE">Vehicles</option>
@@ -244,13 +248,13 @@ export default function MaintenanceHistoryPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="Reported from" title="Reported from" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="Reported to" title="Reported to" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
+        <FilterDate label="From" aria-label="Reported from" title="Reported from" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="Reported to" title="Reported to" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)} aria-label="Record status">
           <option value="">Active records</option>
           <option value="archived">Deleted records</option>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

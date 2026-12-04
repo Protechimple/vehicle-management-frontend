@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { machineryApi } from '../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import Can from '../components/Can';
+import AssetPhoto from '../components/AssetPhoto';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
 
@@ -69,6 +70,19 @@ export default function MachineryListPage() {
   const [sortField, sortDirection] = filters.sort.split(':');
 
   const columns = [
+    {
+      key: 'photo',
+      label: '',
+      render: (m) => (
+        <AssetPhoto
+          assetType="MACHINERY"
+          assetId={m.assetId}
+          photoId={m.coverPhotoId}
+          alt={m.rcpl}
+          className="size-10 rounded"
+        />
+      ),
+    },
     { key: 'assetId', label: 'Asset ID', sortable: true },
     { key: 'rcpl', label: 'RCPL', sortable: true },
     { key: 'name', label: 'Name', sortable: true, render: (m) => m.name ?? '—' },
@@ -103,7 +117,7 @@ export default function MachineryListPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-steel-900">
             Machinery
@@ -119,20 +133,31 @@ export default function MachineryListPage() {
           <p className="mt-1 text-steel-500">Hours-based assets in your fleet.</p>
         </div>
         <Can resource="MACHINERY" action="CREATE">
-          <Button as={Link} to="/machinery/new">
-            Add machine
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button as={Link} to="/machinery/import" variant="secondary">
+              Import from Excel
+            </Button>
+            <Button as={Link} to="/machinery/new">
+              Add machine
+            </Button>
+          </div>
         </Can>
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3' : ''}`}>
-        <Input
-          placeholder="Search RCPL, asset ID, name, model, chassis..."
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
-        />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3' : ''}`}
+        activeCount={countActiveFilters(filters, ['status', 'siteId'])}
+        onClear={countActiveFilters(filters, ['search', 'status', 'siteId']) ? () => setFilters((f) => resetFilters(f, ['search', 'status', 'siteId'])) : undefined}
+        search={
+          <Input
+            placeholder="Search RCPL, asset ID, name, model, chassis..."
+            value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+          />
+        }
+      >
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -150,7 +175,7 @@ export default function MachineryListPage() {
             ))}
           </Select>
         )}
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

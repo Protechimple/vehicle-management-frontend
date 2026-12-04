@@ -5,6 +5,7 @@ import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '..
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { assetDisplayName, formatCurrency, formatLitres, todayDateOnly } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 export default function AdBlueFillingFormPage() {
   const { id } = useParams();
@@ -220,12 +221,12 @@ export default function AdBlueFillingFormPage() {
           <div className="grid gap-x-4 sm:grid-cols-2">
             <div className="mb-3">
               <p className="mb-1.5 text-sm font-semibold text-steel-700">Rate per litre</p>
-              <p className="text-lg font-semibold text-steel-900 tabular-nums">{formatCurrency(rate)}</p>
+              <p className="text-lg font-semibold text-steel-900 tabular-nums">{breakable(formatCurrency(rate))}</p>
               <p className="mt-0.5 text-xs text-steel-500">{isEdit ? 'Saved with this filling. Any extra litres are charged at the current stock rate.' : "Set automatically from the average cost of the site's remaining stock."}</p>
             </div>
             <div className="mb-3">
               <p className="mb-1.5 text-sm font-semibold text-steel-700">{isEdit ? 'Estimated total cost' : 'Total cost'}</p>
-              <p className="text-lg font-semibold text-steel-900 tabular-nums">{formatCurrency(estimatedCost)}</p>
+              <p className="text-lg font-semibold text-steel-900 tabular-nums">{breakable(formatCurrency(estimatedCost))}</p>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -609,7 +609,7 @@ export default function CentringStockPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Centring Stock</h1>
           <p className="mt-1 text-steel-500">How much of each item is at each site, what is on the way, what went missing, and every movement.{seesCost ? ' Costs include tax.' : ''}</p>
@@ -623,8 +623,12 @@ export default function CentringStockPage() {
 
       {tab === 'balances' && (
         <>
-          <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:max-w-4xl">
-            <Input placeholder="Search item" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
+          <FilterBar
+            className="sm:grid-cols-3 lg:max-w-4xl"
+            activeCount={countActiveFilters(filters, ['siteId', 'categoryId'])}
+            onClear={countActiveFilters(filters, ['search', 'siteId', 'categoryId']) ? () => setFilters((f) => resetFilters(f, ['search', 'siteId', 'categoryId'])) : undefined}
+            search={<Input placeholder="Search item" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+          >
             <Select aria-label="Site" value={filters.siteId} onChange={(e) => setFilter('siteId', e.target.value)}>
               {siteOptions}
             </Select>
@@ -636,7 +640,7 @@ export default function CentringStockPage() {
                 </option>
               ))}
             </Select>
-          </div>
+          </FilterBar>
 
           {data && data.items.length > 0 && (
             <p className="mb-3 text-sm text-steel-600">
@@ -748,7 +752,11 @@ export default function CentringStockPage() {
 
       {tab === 'transactions' && (
         <>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <FilterBar
+            className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+            activeCount={countActiveFilters(history, ['siteId', 'itemId', 'entryType', 'dateFrom', 'dateTo'])}
+            onClear={countActiveFilters(history, ['siteId', 'itemId', 'entryType', 'dateFrom', 'dateTo']) ? () => setHistory((f) => resetFilters(f, ['siteId', 'itemId', 'entryType', 'dateFrom', 'dateTo'])) : undefined}
+          >
             <Select aria-label="Site" value={history.siteId} onChange={(e) => setHistoryFilter('siteId', e.target.value)}>
               {siteOptions}
             </Select>
@@ -768,9 +776,9 @@ export default function CentringStockPage() {
                 </option>
               ))}
             </Select>
-            <Input type="date" aria-label="From date" title="From date" value={history.dateFrom} max={history.dateTo || undefined} onChange={(e) => setHistoryFilter('dateFrom', e.target.value)} />
-            <Input type="date" aria-label="To date" title="To date" value={history.dateTo} min={history.dateFrom || undefined} onChange={(e) => setHistoryFilter('dateTo', e.target.value)} />
-          </div>
+            <FilterDate label="From" aria-label="From date" title="From date" value={history.dateFrom} max={history.dateTo || undefined} onChange={(e) => setHistoryFilter('dateFrom', e.target.value)} />
+            <FilterDate label="To" aria-label="To date" title="To date" value={history.dateTo} min={history.dateFrom || undefined} onChange={(e) => setHistoryFilter('dateTo', e.target.value)} />
+          </FilterBar>
 
           <div className="rounded border border-steel-200 bg-surface">
             {!transactions ? (

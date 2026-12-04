@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -214,7 +214,7 @@ export default function CentringMovementsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Centring Movements</h1>
           <p className="mt-1 text-steel-500">Everything that happened to centring stock at your sites: bought, dispatched, scrapped, adjusted, or issued to workers and returned.</p>
@@ -242,8 +242,12 @@ export default function CentringMovementsPage() {
         </Alert>
       )}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Input placeholder="Reference, bill, vehicle, work" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />
+      <FilterBar
+        className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+        activeCount={countActiveFilters(filters, ['entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo'])}
+        onClear={countActiveFilters(filters, ['search', 'entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo']) ? () => setFilters((f) => resetFilters(f, ['search', 'entryType', 'dispatchStatus', 'siteId', 'dateFrom', 'dateTo'])) : undefined}
+        search={<Input placeholder="Reference, bill, vehicle, work" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+      >
         <Select aria-label="Type" value={filters.entryType} onChange={(e) => setFilter('entryType', e.target.value)}>
           <option value="">All types</option>
           {Object.entries(ENTRY_TYPES).map(([type, meta]) => (
@@ -268,9 +272,9 @@ export default function CentringMovementsPage() {
             </option>
           ))}
         </Select>
-        <Input type="date" aria-label="From date" placeholder="From date" value={filters.dateFrom} onChange={(e) => setFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="To date" placeholder="To date" value={filters.dateTo} onChange={(e) => setFilter('dateTo', e.target.value)} />
-      </div>
+        <FilterDate label="From" aria-label="From date" placeholder="From date" value={filters.dateFrom} onChange={(e) => setFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="To date" placeholder="To date" value={filters.dateTo} onChange={(e) => setFilter('dateTo', e.target.value)} />
+      </FilterBar>
 
       {itemId && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-steel-600">

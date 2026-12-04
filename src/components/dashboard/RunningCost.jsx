@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import DashboardCard from './DashboardCard';
+import { breakable, formatRupeesShort } from '../../utils/amount';
 import { monthName, periodLabel, shortPeriodLabel } from './period';
 
 export { monthName };
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-const rupeesCompact = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
 const FUEL_COLOR = 'var(--color-chart-fuel)';
@@ -63,11 +63,13 @@ function TrendChart({ trend, range, onSelect }) {
             <div className="flex flex-1 flex-col">
               <div style={grow(max > 0 ? max * 1.15 - (m.fuel + m.parts) : 1)} />
               <span
-                className={`mb-1 shrink-0 text-center text-[10px] whitespace-nowrap tabular-nums @lg:text-xs ${
-                  m.total > 0 ? (isSelected ? 'font-semibold text-steel-900' : 'text-steel-600') : 'text-steel-300'
+                // In a narrow card only the selected month is labelled, so neighbouring labels never run together;
+                // `invisible` keeps the line's height, so every bar keeps the same scale.
+                className={`mb-1 shrink-0 text-center text-[10px] whitespace-nowrap tabular-nums @lg:visible @lg:text-xs ${
+                  isSelected ? 'font-semibold text-steel-900' : `invisible ${m.total > 0 ? 'text-steel-600' : 'text-steel-300'}`
                 }`}
               >
-                {m.total > 0 ? rupeesCompact.format(m.total) : '—'}
+                {m.total > 0 ? formatRupeesShort(m.total) : '—'}
               </span>
               {m.parts > 0 && (
                 <div
@@ -97,7 +99,7 @@ function LegendItem({ color, label, value }) {
     <div className="flex items-center gap-1.5">
       <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />
       <dt className="text-steel-600">{label}</dt>
-      <dd className="font-semibold text-steel-900 tabular-nums">{value}</dd>
+      <dd className="min-w-0 font-semibold text-steel-900 tabular-nums">{breakable(value)}</dd>
     </div>
   );
 }
@@ -120,7 +122,9 @@ export function RunningCostCard({ trend, range, onSelect, showFuel = true, showP
       <div className="grid flex-1 gap-x-4 gap-y-3 @sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)]">
         <div className="min-w-0">
           <p className="text-xs text-steel-500">{range.from === range.to ? monthName(range.from, 'shortYear') : periodLabel(range)} · <span className="whitespace-nowrap">{what}</span></p>
-          <p className="truncate text-xl font-semibold tracking-tight text-steel-900 tabular-nums">{rupees.format(month.total)}</p>
+          <p className="text-xl font-semibold tracking-tight text-steel-900 tabular-nums" title={rupees.format(month.total)}>
+            {breakable(rupees.format(month.total))}
+          </p>
           <dl className="mt-2 grid gap-1 text-xs">
             {showFuel && <LegendItem color={FUEL_SELECTED_COLOR} label="Fuel" value={rupees.format(month.fuel)} />}
             {showParts && <LegendItem color={PARTS_SELECTED_COLOR} label="Parts" value={rupees.format(month.parts)} />}
@@ -136,10 +140,10 @@ export function RunningCostCard({ trend, range, onSelect, showFuel = true, showP
 
 function UsageFigure({ label, value, detail }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-x-1.5 py-1 @lg:flex-col @lg:items-start @lg:py-0">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 py-1 @lg:flex-col @lg:flex-nowrap @lg:items-start @lg:py-0">
       <dt className="shrink-0 text-[13px] text-steel-600">{label}</dt>
-      {detail && <dd className="min-w-0 truncate text-xs text-steel-500 @lg:order-last">{detail}</dd>}
-      <dd className="ml-auto shrink-0 pl-2 text-sm font-semibold text-steel-900 tabular-nums @lg:ml-0 @lg:pl-0">{value}</dd>
+      {detail && <dd className="min-w-0 text-xs text-steel-500 tabular-nums @lg:order-last">{breakable(detail)}</dd>}
+      <dd className="ml-auto min-w-0 pl-2 text-right text-sm font-semibold text-steel-900 tabular-nums @lg:ml-0 @lg:pl-0 @lg:text-left">{breakable(value)}</dd>
     </div>
   );
 }

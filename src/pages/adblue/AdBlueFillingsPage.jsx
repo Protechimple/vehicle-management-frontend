@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adblueApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -182,7 +182,7 @@ export default function AdBlueFillingsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">AdBlue Filling Records</h1>
           <p className="mt-1 text-steel-500">AdBlue filled into each vehicle and machine from site stock.</p>
@@ -200,13 +200,19 @@ export default function AdBlueFillingsPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
-        <Input
-          placeholder="Search asset ID, RCPL or registration no..."
-          title="Search by asset ID, machinery RCPL or vehicle registration number"
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
-        />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}
+        activeCount={countActiveFilters(filters, ['assetType', 'siteId', 'dateFrom', 'dateTo', 'status'])}
+        onClear={countActiveFilters(filters, ['search', 'assetType', 'siteId', 'dateFrom', 'dateTo', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'assetType', 'siteId', 'dateFrom', 'dateTo', 'status'])) : undefined}
+        search={
+          <Input
+            placeholder="Search asset ID, RCPL or registration no..."
+            title="Search by asset ID, machinery RCPL or vehicle registration number"
+            value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+          />
+        }
+      >
         <Select value={filters.assetType} onChange={(e) => updateFilter('assetType', e.target.value)}>
           <option value="">All asset types</option>
           <option value="VEHICLE">Vehicles</option>
@@ -222,13 +228,13 @@ export default function AdBlueFillingsPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
         <Select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           <option value="">Active entries</option>
           <option value="archived">Deleted entries</option>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

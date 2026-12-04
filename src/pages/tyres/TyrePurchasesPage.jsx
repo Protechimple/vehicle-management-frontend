@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
 import Can from '../../components/Can';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
@@ -95,7 +95,7 @@ export default function TyrePurchasesPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Tyre Purchases</h1>
           <p className="mt-1 text-steel-500">Bulk tyre purchases. Each tyre bought gets its own Tyre ID in the New Tyre Store.</p>
@@ -110,8 +110,12 @@ export default function TyrePurchasesPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <div className={`mb-4 grid gap-3 sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-        <Input placeholder="Search number, bill or supplier..." value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />
+      <FilterBar
+        className={`sm:grid-cols-2 ${picksSite ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+        activeCount={countActiveFilters(filters, ['siteId', 'dateFrom', 'dateTo', 'status'], { status: 'active' })}
+        onClear={countActiveFilters(filters, ['search', 'siteId', 'dateFrom', 'dateTo', 'status'], { status: 'active' }) ? () => setFilters((f) => resetFilters(f, ['search', 'siteId', 'dateFrom', 'dateTo', 'status'], { status: 'active' })) : undefined}
+        search={<Input placeholder="Search number, bill or supplier..." value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} />}
+      >
         {picksSite && (
           <Select aria-label="Site" value={filters.siteId} onChange={(e) => updateFilter('siteId', e.target.value)}>
             <option value="">All sites</option>
@@ -122,14 +126,14 @@ export default function TyrePurchasesPage() {
             ))}
           </Select>
         )}
-        <Input type="date" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
-        <Input type="date" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
+        <FilterDate label="From" aria-label="From date" title="From date" value={filters.dateFrom} onChange={(e) => updateFilter('dateFrom', e.target.value)} />
+        <FilterDate label="To" aria-label="To date" title="To date" value={filters.dateTo} onChange={(e) => updateFilter('dateTo', e.target.value)} />
         <Select aria-label="Status" value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           <option value="active">Received</option>
           <option value="cancelled">Cancelled</option>
           <option value="">All purchases</option>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="rounded border border-steel-200 bg-surface">
         {!result ? (

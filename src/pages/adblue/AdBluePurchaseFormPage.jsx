@@ -5,6 +5,7 @@ import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '..
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, todayDateOnly } from '../../config/fuel';
+import { breakable } from '../../utils/amount';
 
 export default function AdBluePurchaseFormPage() {
   const { id } = useParams();
@@ -153,7 +154,7 @@ export default function AdBluePurchaseFormPage() {
 
             <div className="mb-3">
               <p className="mb-1.5 text-sm font-semibold text-steel-700">Total cost</p>
-              <p className="text-lg font-semibold text-steel-900 tabular-nums">{formatCurrency(totalCost)}</p>
+              <p className="text-lg font-semibold text-steel-900 tabular-nums">{breakable(formatCurrency(totalCost))}</p>
             </div>
           </div>
 
