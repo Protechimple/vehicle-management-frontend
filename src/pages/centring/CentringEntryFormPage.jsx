@@ -21,7 +21,8 @@ const DESCRIPTIONS = {
   purchase: 'Material bought from a supplier. It is added to the stock of the site you choose.',
   dispatch: 'Material sent by vehicle to another site. It leaves this site now and is in transit until the other site receives it and counts what arrived.',
   scrap: "Damaged or worn-out material. It is taken out of the site's stock; enter what it is worth as scrap.",
-  adjustment: 'Material lost at a site, or a stock count that corrects the stock.',
+  adjustment: 'Material lost at a site, or a stock count that corrects the store.',
+  issue: "Material handed from the site's store to the workers for a piece of work. It stays the site's; what comes back is recorded as a return.",
 };
 
 function CellLabel({ htmlFor, required = false, children }) {
@@ -58,12 +59,12 @@ function SiteSelect({ id, invalid, describedBy, value, onChange, sites, exclude 
 
 export default function CentringEntryFormPage() {
   const { type } = useParams();
-  const meta = ENTRY_TYPES[type];
+  const meta = ENTRY_TYPES[type]?.button ? ENTRY_TYPES[type] : null;
   const navigate = useNavigate();
   const { can } = useAuth();
   const sites = useCentringSites();
 
-  const [form, setForm] = useState({ siteId: '', fromSiteId: '', supplierId: '', billNumber: '', vehicle: '', vehicleNumber: '', driverName: '', reason: '', entryDate: todayDateOnly(), remarks: '' });
+  const [form, setForm] = useState({ siteId: '', fromSiteId: '', supplierId: '', billNumber: '', vehicle: '', vehicleNumber: '', driverName: '', reason: '', purpose: '', issuedTo: '', entryDate: todayDateOnly(), remarks: '' });
   const [lines, setLines] = useState([{ ...EMPTY_LINE }]);
   const [errors, setErrors] = useState({});
   const [lineErrors, setLineErrors] = useState({});
@@ -112,7 +113,7 @@ export default function CentringEntryFormPage() {
     setStock(null);
     centringApi
       .stock({ siteId: source })
-      .then((r) => !cancelled && setStock(new Map(r.data.items.map((i) => [String(i.id), i.sites[0]?.quantity ?? 0]))))
+      .then((r) => !cancelled && setStock(new Map(r.data.items.map((i) => [String(i.id), i.sites[0]?.available ?? i.sites[0]?.quantity ?? 0]))))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
@@ -150,6 +151,7 @@ export default function CentringEntryFormPage() {
       fromSiteId: type === 'dispatch' && !form.fromSiteId ? 'Choose the site it leaves.' : null,
       supplierId: type === 'purchase' && !form.supplierId ? 'Choose the supplier.' : null,
       vehicleNumber: type === 'dispatch' && form.vehicle === OTHER_VEHICLE && !form.vehicleNumber.trim() ? 'Enter the vehicle number.' : null,
+      purpose: type === 'issue' && !form.purpose.trim() ? 'Enter the work it is issued for.' : null,
       reason: type === 'adjustment' && !form.reason ? 'Choose the reason.' : null,
     };
     const perLine = {};
@@ -190,6 +192,7 @@ export default function CentringEntryFormPage() {
           }
         : {}),
       ...(type === 'adjustment' ? { reason: form.reason } : {}),
+      ...(type === 'issue' ? { purpose: form.purpose.trim(), issuedTo: form.issuedTo.trim() || null } : {}),
       lines: lines.map((l) => ({
         itemId: Number(l.itemId),
         ...(counting
@@ -309,6 +312,17 @@ export default function CentringEntryFormPage() {
                   </Field>
                 )}
                 <Field label="Driver">{({ id }) => <Input id={id} maxLength={150} placeholder="Optional — driver's name" value={form.driverName} onChange={set('driverName')} />}</Field>
+              </>
+            )}
+
+            {type === 'issue' && (
+              <>
+                <Field label="Work / purpose" required error={errors.purpose} hint="e.g. Slab – 3rd floor, Block B">
+                  {({ id, invalid, describedBy }) => <Input id={id} invalid={invalid} describedBy={describedBy} maxLength={255} value={form.purpose} onChange={set('purpose')} />}
+                </Field>
+                <Field label="Issued to">
+                  {({ id }) => <Input id={id} maxLength={150} placeholder="Optional — contractor or foreman" value={form.issuedTo} onChange={set('issuedTo')} />}
+                </Field>
               </>
             )}
 

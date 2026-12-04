@@ -22,6 +22,7 @@ const TABS = [
   { value: 'balances', label: 'Stock Balances' },
   { value: 'transit', label: 'In Transit' },
   { value: 'missing', label: 'Missing Items' },
+  { value: 'issued', label: 'Issued to Work' },
   { value: 'transactions', label: 'Transaction History' },
 ];
 const TAB_VALUES = TABS.map((t) => t.value);
@@ -34,6 +35,15 @@ function transactionDetail(t) {
     return [`From ${t.otherSiteName}`, t.shortQuantity > 0 && `${formatQuantity(t.shortQuantity, t.unit)} missing`].filter(Boolean).join(' · ');
   }
   if (t.entryType === 'scrap') return t.scrapValue != null ? `Scrap value ${formatCurrency(t.scrapValue)}` : 'Scrapped';
+  if (t.entryType === 'issue') return [t.purpose, t.issuedTo && `To ${t.issuedTo}`].filter(Boolean).join(' · ');
+  if (t.entryType === 'return') {
+    const split = [
+      t.usedQuantity > 0 && `${formatQuantity(t.usedQuantity, t.unit)} used`,
+      t.damagedQuantity > 0 && `${formatQuantity(t.damagedQuantity, t.unit)} damaged`,
+      t.lostQuantity > 0 && `${formatQuantity(t.lostQuantity, t.unit)} lost`,
+    ].filter(Boolean);
+    return [`From ${t.relatedEntryNumber ?? 'an issue'}`, ...split].join(' · ');
+  }
   if (t.reason === 'Found') return `Found · missing from ${t.relatedEntryNumber ?? 'a dispatch'}`;
   return t.reason ?? '';
 }
@@ -41,7 +51,8 @@ function transactionDetail(t) {
 // A dispatch is "Dispatched" where it left and "Received" where it arrived.
 const transactionLabel = (t) => (t.entryType === 'dispatch' ? (t.leg === 'out' ? 'Dispatched' : 'Received') : (ENTRY_TYPES[t.entryType]?.label ?? t.entryType));
 
-const signedValue = (t) => `${t.amount < 0 ? '−' : ''}${formatCurrency(Math.abs(t.amount))}`;
+const signedValue = (t) => (t.amount == null ? '—' : `${t.amount < 0 ? '−' : ''}${formatCurrency(Math.abs(t.amount))}`);
+const rateText = (t) => (t.rate == null ? '—' : formatCurrency(t.rate));
 
 const signedQuantity = (t) => `${t.quantity > 0 ? '+' : t.quantity < 0 ? '−' : ''}${formatQuantity(Math.abs(t.quantity), t.unit)}`;
 
@@ -65,6 +76,8 @@ export default function CentringStockPage() {
   const [transactions, setTransactions] = useState(null);
   const [transit, setTransit] = useState(null);
   const [missing, setMissing] = useState(null);
+  const [issuedSite, setIssuedSite] = useState('');
+  const [issued, setIssued] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -141,6 +154,21 @@ export default function CentringStockPage() {
     };
   }, [tab, missingFilter]);
 
+  // Issues with material still with the workers.
+  const issuedParams = () => ({ openIssues: 'true', siteId: issuedSite || undefined });
+  useEffect(() => {
+    if (tab !== 'issued') return undefined;
+    let cancelled = false;
+    setError(null);
+    setIssued(null);
+    listAll(centringApi.listEntries, { openIssues: 'true', siteId: issuedSite || undefined })
+      .then((r) => !cancelled && setIssued(r.data))
+      .catch((err) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, issuedSite]);
+
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }));
   const setHistoryFilter = (key, value) => setHistory((h) => ({ ...h, [key]: value, page: 1 }));
   const siteNameOf = (id) => (id ? (sites?.own.find((s) => String(s.id) === String(id))?.name ?? '—') : null);
@@ -149,10 +177,12 @@ export default function CentringStockPage() {
   // Each row shows that site's own rate and value, and what is on its way there.
   const toRows = (list) =>
     list.flatMap((item) =>
-      item.sites.map((s) => ({ ...item, key: `${item.id}-${s.siteId}`, siteId: s.siteId, siteName: s.siteName, siteQuantity: s.quantity, siteIncoming: s.incoming, siteRate: s.averageRate, siteValue: s.value }))
+      item.sites.map((s) => ({ ...item, key: `${item.id}-${s.siteId}`, siteId: s.siteId, siteName: s.siteName, siteQuantity: s.quantity, siteAvailable: s.available ?? s.quantity, siteWithWorkers: s.withWorkers ?? 0, siteIncoming: s.incoming, siteRate: s.averageRate, siteValue: s.value }))
     );
   const rows = toRows(data?.items ?? []);
   const anyIncoming = rows.some((r) => r.siteIncoming > 0);
+  // Store and workers are shown apart only once something has been issued to workers.
+  const anyWorkers = rows.some((r) => r.siteWithWorkers > 0);
 
   async function buildBalancesReport() {
     const stock = (await centringApi.stock({ search: filters.search || undefined, siteId: filters.siteId || undefined, categoryId: filters.categoryId || undefined })).data;
@@ -181,6 +211,12 @@ export default function CentringStockPage() {
             { key: 'category', label: 'Category', width: '12%', render: (r) => r.categoryName },
             { key: 'subCategory', label: 'Sub category', width: seesCost ? '14%' : '18%', render: (r) => r.subCategoryName },
             { key: 'site', label: 'Site', width: seesCost ? '16%' : '20%', render: (r) => r.siteName },
+            ...(printRows.some((r) => r.siteWithWorkers > 0)
+              ? [
+                  { key: 'available', label: 'In store', align: 'right', width: '8%', render: (r) => formatQuantity(r.siteAvailable, r.unit) },
+                  { key: 'withWorkers', label: 'With workers', align: 'right', width: '8%', render: (r) => (r.siteWithWorkers > 0 ? formatQuantity(r.siteWithWorkers, r.unit) : '—') },
+                ]
+              : []),
             { key: 'quantity', label: 'At site', align: 'right', width: seesCost ? '10%' : '12%', render: (r) => formatQuantity(r.siteQuantity, r.unit) },
             { key: 'incoming', label: 'Incoming', align: 'right', width: seesCost ? '9%' : '12%', render: (r) => (r.siteIncoming > 0 ? formatQuantity(r.siteIncoming, r.unit) : '—') },
             ...(seesCost
@@ -256,6 +292,38 @@ export default function CentringStockPage() {
   }
 
   // Every row matching the filters, not just this page of them.
+  // What each open issue still has with the workers, item by item.
+  const withWorkersText = (e) =>
+    e.lines
+      .filter((l) => l.withWorkers > 0)
+      .map((l) => `${l.itemName} × ${formatQuantity(l.withWorkers, l.unit)}`)
+      .join(', ');
+
+  async function buildIssuedReport() {
+    const { data: list } = await listAll(centringApi.listEntries, issuedParams());
+    return {
+      title: 'Centring Issued to Work',
+      filters: issuedSite ? [{ label: 'Site', value: siteNameOf(issuedSite) }] : [],
+      summary: [{ label: 'Open issues', value: String(list.length) }],
+      sections: [
+        {
+          title: 'Still with the workers',
+          rows: list,
+          getRowKey: (e) => e.id,
+          emptyMessage: 'Nothing is with the workers.',
+          columns: [
+            { key: 'reference', label: 'Issue', width: '11%', render: (e) => e.entryNumber },
+            { key: 'site', label: 'Site', width: '15%', render: (e) => e.siteName },
+            { key: 'date', label: 'Issued', width: '14%', render: (e) => entryDateTime(e) },
+            { key: 'work', label: 'Work / issued to', width: '20%', render: (e) => [e.purpose, e.issuedTo && `To ${e.issuedTo}`].filter(Boolean) },
+            { key: 'items', label: 'With workers', width: '30%', render: withWorkersText },
+            { key: 'by', label: 'By', width: '10%', render: (e) => e.createdByName ?? '—' },
+          ],
+        },
+      ],
+    };
+  }
+
   async function buildTransactionsReport() {
     const { data: list } = await listAll(centringApi.transactions, historyParams(history));
     const itemName = history.itemId ? (items.find((i) => String(i.id) === String(history.itemId))?.itemName ?? '—') : null;
@@ -287,7 +355,7 @@ export default function CentringStockPage() {
             { key: 'quantity', label: 'Quantity', align: 'right', width: seesCost ? '8%' : '10%', render: signedQuantity },
             ...(seesCost
               ? [
-                  { key: 'rate', label: 'Unit cost (incl. tax)', align: 'right', width: '10%', render: (t) => formatCurrency(t.rate) },
+                  { key: 'rate', label: 'Unit cost (incl. tax)', align: 'right', width: '10%', render: rateText },
                   { key: 'amount', label: 'Total cost (incl. tax)', align: 'right', width: '11%', render: signedValue },
                 ]
               : []),
@@ -301,9 +369,41 @@ export default function CentringStockPage() {
 
   const balanceColumns = [
     { key: 'item', label: 'Item', render: (r) => <span className="font-semibold whitespace-nowrap text-steel-900">{r.itemName}</span> },
-    { key: 'category', label: 'Category', render: (r) => <span className="whitespace-nowrap">{r.categoryName}</span> },
-    { key: 'subCategory', label: 'Sub category', render: (r) => <span className="whitespace-nowrap">{r.subCategoryName}</span> },
+    // With the store and workers columns showing, the sub category goes under the category so the table still fits.
+    ...(anyWorkers
+      ? [
+          {
+            key: 'category',
+            label: 'Category',
+            render: (r) => (
+              <div className="flex flex-col whitespace-nowrap">
+                <span>{r.categoryName}</span>
+                <span className="text-xs text-steel-500">{r.subCategoryName}</span>
+              </div>
+            ),
+          },
+        ]
+      : [
+          { key: 'category', label: 'Category', render: (r) => <span className="whitespace-nowrap">{r.categoryName}</span> },
+          { key: 'subCategory', label: 'Sub category', render: (r) => <span className="whitespace-nowrap">{r.subCategoryName}</span> },
+        ]),
     { key: 'site', label: 'Site', render: (r) => <span className="whitespace-nowrap">{r.siteName}</span> },
+    ...(anyWorkers
+      ? [
+          { key: 'available', label: 'In store', align: 'right', render: (r) => <span className="whitespace-nowrap tabular-nums">{formatQuantity(r.siteAvailable, r.unit)}</span> },
+          {
+            key: 'withWorkers',
+            label: 'With workers',
+            align: 'right',
+            render: (r) =>
+              r.siteWithWorkers > 0 ? (
+                <span className="whitespace-nowrap text-warning-600 tabular-nums">{formatQuantity(r.siteWithWorkers, r.unit)}</span>
+              ) : (
+                <span className="text-steel-400">—</span>
+              ),
+          },
+        ]
+      : []),
     { key: 'quantity', label: 'At site', align: 'right', render: (r) => <span className="font-semibold whitespace-nowrap tabular-nums">{formatQuantity(r.siteQuantity, r.unit)}</span> },
     ...(anyIncoming
       ? [
@@ -450,7 +550,7 @@ export default function CentringStockPage() {
     },
     ...(seesCost
       ? [
-          { key: 'rate', label: 'Unit cost', align: 'right', render: (t) => <span className="whitespace-nowrap text-steel-600 tabular-nums">{formatCurrency(t.rate)}</span> },
+          { key: 'rate', label: 'Unit cost', align: 'right', render: (t) => <span className="whitespace-nowrap text-steel-600 tabular-nums">{rateText(t)}</span> },
           { key: 'amount', label: 'Total cost', align: 'right', render: (t) => <span className="font-semibold whitespace-nowrap tabular-nums">{signedValue(t)}</span> },
         ]
       : []),
@@ -469,7 +569,43 @@ export default function CentringStockPage() {
   );
 
   const historyFiltered = history.siteId || history.itemId || history.entryType || history.dateFrom || history.dateTo;
-  const buildReport = { balances: buildBalancesReport, transit: buildTransitReport, missing: buildMissingReport, transactions: buildTransactionsReport }[tab];
+  const issuedColumns = [
+    {
+      key: 'reference',
+      label: 'Issue',
+      render: (e) => (
+        <Link to={`/centring/movements/${e.id}`} className="font-semibold whitespace-nowrap text-brand-600 hover:underline">
+          {e.entryNumber}
+        </Link>
+      ),
+    },
+    { key: 'site', label: 'Site', render: (e) => <span className="block max-w-44 min-w-24 whitespace-normal">{e.siteName}</span> },
+    { key: 'date', label: 'Issued', render: (e) => <EntryDateCell entry={e} by={e.createdByName} /> },
+    {
+      key: 'work',
+      label: 'Work / issued to',
+      render: (e) => (
+        <div className="flex max-w-56 min-w-28 flex-col whitespace-normal">
+          <span>{e.purpose}</span>
+          {e.issuedTo && <span className="text-xs text-steel-500">To {e.issuedTo}</span>}
+        </div>
+      ),
+    },
+    { key: 'items', label: 'With workers', render: (e) => <span className="block max-w-80 min-w-32 text-sm whitespace-normal">{withWorkersText(e)}</span> },
+    {
+      key: 'action',
+      label: '',
+      align: 'right',
+      render: (e) =>
+        can('CENTRING', 'RETURN') && coversSite(siteIds, e.toSiteId) ? (
+          <Link to={`/centring/movements/${e.id}/return`} className="text-sm font-semibold whitespace-nowrap text-brand-600 hover:underline">
+            Return / Used
+          </Link>
+        ) : null,
+    },
+  ];
+
+  const buildReport = { balances: buildBalancesReport, transit: buildTransitReport, missing: buildMissingReport, issued: buildIssuedReport, transactions: buildTransactionsReport }[tab];
 
   return (
     <div>
@@ -591,6 +727,24 @@ export default function CentringStockPage() {
                   onPageChange={(page) => setMissingFilter((f) => ({ ...f, page }))}
                 />
               </>
+            )}
+          </div>
+        </>
+      )}
+
+      {tab === 'issued' && (
+        <>
+          <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:max-w-4xl">
+            <Select aria-label="Site" value={issuedSite} onChange={(e) => setIssuedSite(e.target.value)}>
+              {siteOptions}
+            </Select>
+          </div>
+          <p className="mb-3 text-sm text-steel-600">Material issued from a site&apos;s store to its workers and not yet returned. It is still the site&apos;s, but not in the store.</p>
+          <div className="rounded border border-steel-200 bg-surface">
+            {!issued ? (
+              <Spinner label="Loading issues" />
+            ) : (
+              <Table columns={issuedColumns} rows={issued} getRowKey={(e) => e.id} emptyMessage="Nothing is with the workers." />
             )}
           </div>
         </>

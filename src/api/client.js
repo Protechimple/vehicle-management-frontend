@@ -336,6 +336,7 @@ export const sitesApi = {
   list: (params) => api.get(`/sites${toQueryString(params)}`),
   get: (id) => api.get(`/sites/${id}`),
   assets: (id) => api.get(`/sites/${id}/assets`),
+  dependencies: (id) => api.get(`/sites/${id}/dependencies`),
   create: (payload) => api.post('/sites', payload),
   update: (id, payload) => api.put(`/sites/${id}`, payload),
   remove: (id, confirmation) => api.delete(`/sites/${id}`, { confirmation }),
@@ -632,6 +633,7 @@ export const centringApi = {
   receiveDispatch: (id, payload) => api.post(`/centring/entries/${id}/receive`, payload),
   cancelDispatch: (id) => api.post(`/centring/entries/${id}/cancel`),
   markFound: (id, payload) => api.post(`/centring/entries/${id}/found`, payload),
+  returnIssue: (id, payload) => api.post(`/centring/entries/${id}/return`, payload),
   deleteEntry: (id, confirmation) => api.delete(`/centring/entries/${id}`, { confirmation }),
 };
 
