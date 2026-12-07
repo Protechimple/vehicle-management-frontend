@@ -11,8 +11,53 @@ import {
   nowTimeOnly,
   todayDateOnly,
 } from '../../config/fuel';
+import { lettersRequiredError } from '../../utils/textValidation';
 
 const MOBILE_PATTERN = /^\+?[0-9\s\-()]+$/;
+// Keep in step with the server (externalFuel.service.js): letters, digits, spaces and hyphens, with both letters and digits.
+const VEHICLE_NUMBER_CHARACTERS = /^[A-Z0-9 -]+$/;
+const onlyNumbers = (label) => `${label} can't be only numbers. Enter a name.`;
+
+function vehicleNumberError(value, original) {
+  const number = value.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (original != null && number === original) return undefined;
+  if (!VEHICLE_NUMBER_CHARACTERS.test(number) || !/[A-Z]/.test(number) || !/\d/.test(number)) {
+    return 'Enter a valid vehicle number, e.g. MH-12 AB-1234 (letters, numbers, spaces and - only).';
+  }
+  return undefined;
+}
+
+// Field-specific name rules; keep in step with the server (externalFuel.service.js). They apply on an edit too, so a
+// saved value that breaks them must be corrected before saving. Spaces are tidied first; empty optional fields are fine.
+const HAS_DIGIT = /\p{Nd}/u;
+const VEHICLE_NAME_CHARACTERS = /^[\p{L}\p{M} .\-'&()/]+$/u;
+const DRIVER_NAME = /^\p{L}[\p{L}\p{M}.]*( [\p{L}\p{M}.]+)*$/u;
+const tidy = (value) => value.trim().replace(/\s+/g, ' ');
+
+// Vehicle name: no digits at all, e.g. "Tata Ace", "Swift Dzire".
+function vehicleNameError(value) {
+  const name = tidy(value);
+  if (!name) return undefined;
+  if (HAS_DIGIT.test(name)) return "Vehicle name can't contain numbers. Use letters only, e.g. Tata Ace.";
+  if (!/\p{L}/u.test(name) || !VEHICLE_NAME_CHARACTERS.test(name)) return "Vehicle name can only contain letters, spaces and . - ' & ( ) /";
+  return undefined;
+}
+
+// Driver name: letters and spaces, with full stops for initials ("R. K. Patil").
+function driverNameError(value) {
+  const name = tidy(value);
+  if (!name) return undefined;
+  if (HAS_DIGIT.test(name)) return "Driver name can't contain numbers. Use letters only.";
+  if (!DRIVER_NAME.test(name)) return 'Driver name can only contain letters, spaces and full stops, e.g. R. K. Patil.';
+  return undefined;
+}
+
+// Party / company name: any text with at least one letter ("A1 Transport" is fine), not numbers only.
+function partyNameError(value) {
+  const name = tidy(value);
+  if (!name) return 'Enter the party or company name.';
+  return /\p{L}/u.test(name) ? undefined : "Party / company name can't be only numbers. Enter a name.";
+}
 
 function Figure({ label, value, tone = 'text-steel-900' }) {
   return (
@@ -130,8 +175,19 @@ export default function ExternalFuelFormPage() {
       found.entryTime = 'The time cannot be in the future.';
     }
     if (!form.vehicleNumber.trim()) found.vehicleNumber = 'Enter the vehicle number.';
+    else {
+      const message = vehicleNumberError(form.vehicleNumber, existing?.vehicleNumber);
+      if (message) found.vehicleNumber = message;
+    }
     if (!form.category) found.category = 'Select a category.';
-    if (!form.partyName.trim()) found.partyName = 'Enter the party or company name.';
+    for (const [field, message] of [
+      ['vehicleName', vehicleNameError(form.vehicleName)],
+      ['partyName', partyNameError(form.partyName)],
+      ['driverName', driverNameError(form.driverName)],
+      ['authorisedBy', lettersRequiredError(form.authorisedBy, onlyNumbers('Authorised by'), existing?.authorisedBy)],
+    ]) {
+      if (message) found[field] = message;
+    }
     const mobile = form.driverMobile.trim();
     if (mobile) {
       const digits = mobile.replace(/\D/g, '').length;
@@ -139,6 +195,12 @@ export default function ExternalFuelFormPage() {
     }
     return found;
   }
+
+  // Check a field when the user leaves it, but don't nag about an empty field they only tabbed through.
+  const check = (field) => () => {
+    if (!String(form[field] ?? '').trim()) return;
+    setErrors((e) => ({ ...e, [field]: validate()[field] }));
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -151,10 +213,10 @@ export default function ExternalFuelFormPage() {
       entryDate: form.entryDate,
       entryTime: form.entryTime || null,
       vehicleNumber: form.vehicleNumber.trim(),
-      vehicleName: form.vehicleName.trim() || null,
+      vehicleName: tidy(form.vehicleName) || null,
       category: form.category,
-      partyName: form.partyName.trim(),
-      driverName: form.driverName.trim() || null,
+      partyName: tidy(form.partyName),
+      driverName: tidy(form.driverName) || null,
       driverMobile: form.driverMobile.trim() || null,
       authorisedBy: form.authorisedBy.trim() || null,
     };
@@ -290,6 +352,7 @@ export default function ExternalFuelFormPage() {
                   describedBy={describedBy}
                   value={form.vehicleNumber}
                   onChange={update('vehicleNumber')}
+                  onBlur={check('vehicleNumber')}
                   maxLength={32}
                   autoComplete="off"
                   autoCapitalize="characters"
@@ -299,13 +362,15 @@ export default function ExternalFuelFormPage() {
               )}
             </Field>
 
-            <Field label="Vehicle name">
-              {({ id: fieldId, describedBy }) => (
+            <Field label="Vehicle name" error={errors.vehicleName}>
+              {({ id: fieldId, invalid, describedBy }) => (
                 <Input
                   id={fieldId}
+                  invalid={invalid}
                   describedBy={describedBy}
                   value={form.vehicleName}
                   onChange={update('vehicleName')}
+                  onBlur={check('vehicleName')}
                   maxLength={100}
                   placeholder="e.g. Tata Ace, Swift Dzire"
                 />
@@ -327,13 +392,13 @@ export default function ExternalFuelFormPage() {
 
             <Field label="Party / company name" required error={errors.partyName}>
               {({ id: fieldId, invalid, describedBy }) => (
-                <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.partyName} onChange={update('partyName')} maxLength={150} />
+                <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.partyName} onChange={update('partyName')} onBlur={check('partyName')} maxLength={150} />
               )}
             </Field>
 
-            <Field label="Driver name">
-              {({ id: fieldId, describedBy }) => (
-                <Input id={fieldId} describedBy={describedBy} value={form.driverName} onChange={update('driverName')} maxLength={150} />
+            <Field label="Driver name" error={errors.driverName}>
+              {({ id: fieldId, invalid, describedBy }) => (
+                <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.driverName} onChange={update('driverName')} onBlur={check('driverName')} maxLength={150} />
               )}
             </Field>
 
@@ -347,6 +412,7 @@ export default function ExternalFuelFormPage() {
                   inputMode="tel"
                   value={form.driverMobile}
                   onChange={update('driverMobile')}
+                  onBlur={check('driverMobile')}
                   maxLength={32}
                 />
               )}
@@ -364,9 +430,9 @@ export default function ExternalFuelFormPage() {
               )}
             </Field>
 
-            <Field label="Authorised by">
-              {({ id: fieldId, describedBy }) => (
-                <Input id={fieldId} describedBy={describedBy} value={form.authorisedBy} onChange={update('authorisedBy')} maxLength={150} />
+            <Field label="Authorised by" error={errors.authorisedBy}>
+              {({ id: fieldId, invalid, describedBy }) => (
+                <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.authorisedBy} onChange={update('authorisedBy')} onBlur={check('authorisedBy')} maxLength={150} />
               )}
             </Field>
           </div>

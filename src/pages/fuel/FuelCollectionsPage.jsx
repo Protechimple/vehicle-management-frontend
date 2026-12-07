@@ -154,7 +154,7 @@ export default function FuelCollectionsPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <h1 className="text-xl font-semibold text-steel-900">Fuel Collections</h1>
-          <p className="mt-1 text-steel-500">Trips to the pump: fuel filled into cans, then received back at the site.</p>
+          <p className="mt-1 text-steel-500">Trips to the pump: fuel filled into tanks, then received back at the site.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />

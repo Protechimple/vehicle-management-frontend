@@ -247,10 +247,10 @@ export default function FuelCollectionDetailPage() {
         </dl>
       </Card>
 
-      <Card title="Cans" className="mt-4">
+      <Card title="Tanks" className="mt-4">
         <Table
           columns={[
-            { key: 'containerCount', label: 'Number of cans' },
+            { key: 'containerCount', label: 'Number of tanks' },
             { key: 'litresPerContainer', label: 'Litres in each', render: (r) => formatLitres(r.litresPerContainer) },
             { key: 'total', label: 'Total', render: (r) => <span className="tabular-nums">{formatLitres(r.containerCount * r.litresPerContainer)}</span> },
           ]}

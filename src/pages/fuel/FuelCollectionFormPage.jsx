@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { STORABLE_FUEL_TYPES, formatCurrency, formatLitres, todayDateOnly } from '../../config/fuel';
 import { breakable } from '../../utils/amount';
+import { lettersRequiredError, DRIVER_NAME_NUMBERS_ONLY, NOTES_NUMBERS_ONLY } from '../../utils/textValidation';
 
 const EMPTY_ROW = { containerCount: '', litresPerContainer: '' };
 
@@ -15,10 +16,11 @@ function rowLitres(row) {
   return count > 0 && litres > 0 ? count * litres : 0;
 }
 
-function validate(form, rows, needsSite) {
+// `existing` is the saved collection on an edit (see lettersRequiredError).
+function validate(form, rows, needsSite, existing) {
   const errors = {};
   if (needsSite && !form.siteId) errors.siteId = 'Select the site this fuel is for.';
-  if (!form.carrierAssetId) errors.carrierAssetId = 'Select the vehicle that carried the cans.';
+  if (!form.carrierAssetId) errors.carrierAssetId = 'Select the vehicle that carried the tanks.';
   if (!form.fuelStationId) errors.fuelStationId = 'Select the fuel station.';
   if (!form.collectionDate) errors.collectionDate = 'Enter the date fuel was filled.';
   else if (form.collectionDate > todayDateOnly()) errors.collectionDate = 'The date cannot be in the future.';
@@ -29,8 +31,12 @@ function validate(form, rows, needsSite) {
   );
   if (rows.length === 0 || badRow !== -1) {
     errors.containers =
-      rows.length === 0 ? 'Add at least one row of cans.' : `Cans row ${badRow + 1}: enter a whole number of cans and the litres in each.`;
+      rows.length === 0 ? 'Add at least one row of tanks.' : `Tanks row ${badRow + 1}: enter a whole number of tanks and the litres in each.`;
   }
+  const driverName = lettersRequiredError(form.driverName, DRIVER_NAME_NUMBERS_ONLY, existing?.driverName);
+  if (driverName) errors.driverName = driverName;
+  const notes = lettersRequiredError(form.notes, NOTES_NUMBERS_ONLY, existing?.notes);
+  if (notes) errors.notes = notes;
   return errors;
 }
 
@@ -118,7 +124,7 @@ export default function FuelCollectionFormPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     setSubmitError(null);
-    const found = validate(form, rows, picksSite && !isEdit);
+    const found = validate(form, rows, picksSite && !isEdit, existing);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -166,7 +172,7 @@ export default function FuelCollectionFormPage() {
       <div className="mb-3">
         <BackLink to={isEdit ? `/fuel/collections/${id}` : '/fuel/collections'} label={isEdit ? existing.collectionNumber : 'Fuel collections'} />
         <h1 className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit fuel collection' : 'Record fuel collection'}</h1>
-        <p className="mt-1 text-steel-500">Fuel filled into cans at the pump. It stays in transit, and can't be issued, until the site receives it.</p>
+        <p className="mt-1 text-steel-500">Fuel filled into tanks at the pump. It stays in transit, and can't be issued, until the site receives it.</p>
       </div>
 
       {locked && <Alert tone="warning">This collection is {existing.status.replace('_', ' ')} and can no longer be edited.</Alert>}
@@ -261,8 +267,8 @@ export default function FuelCollectionFormPage() {
           <div className="mt-2 border-t border-steel-200 pt-4">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-steel-900">Cans/Tanks</h2>
-                <p className="text-xs text-steel-500">One row per can size, e.g. 5 cans × 35 L.</p>
+                <h2 className="text-sm font-semibold text-steel-900">Tanks</h2>
+                <p className="text-xs text-steel-500">One row per tank size, e.g. 5 tanks × 35 L.</p>
               </div>
               <Button type="button" variant="secondary" size="sm" onClick={() => setRows((r) => [...r, { ...EMPTY_ROW }])} disabled={locked}>
                 Add row
@@ -274,12 +280,12 @@ export default function FuelCollectionFormPage() {
             <div className="flex flex-col gap-3">
               {rows.map((row, index) => (
                 <div key={index} className="grid items-end gap-x-4 sm:grid-cols-[1fr_1fr_8rem_auto]">
-                  <Field label={`Number of Can/Tanks${rows.length > 1 ? ` (row ${index + 1})` : ''}`}>
+                  <Field label={`Number of Tanks${rows.length > 1 ? ` (row ${index + 1})` : ''}`}>
                     {({ id: fieldId, describedBy }) => (
                       <Input id={fieldId} describedBy={describedBy} type="number" min={1} step={1} value={row.containerCount} onChange={updateRow(index, 'containerCount')} disabled={locked} />
                     )}
                   </Field>
-                  <Field label="Litres in each Can/Tanks">
+                  <Field label="Litres in each Tank">
                     {({ id: fieldId, describedBy }) => (
                       <Input id={fieldId} describedBy={describedBy} type="number" min={0} step="any" value={row.litresPerContainer} onChange={updateRow(index, 'litresPerContainer')} disabled={locked} />
                     )}
@@ -314,13 +320,13 @@ export default function FuelCollectionFormPage() {
                 <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.billNumber} onChange={update('billNumber')} maxLength={64} disabled={locked} />
               )}
             </Field>
-            <Field label="Driver name">
+            <Field label="Driver name" error={errors.driverName}>
               {({ id: fieldId, invalid, describedBy }) => (
                 <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.driverName} onChange={update('driverName')} maxLength={150} disabled={locked} />
               )}
             </Field>
             <div className="sm:col-span-2">
-              <Field label="Notes">
+              <Field label="Notes" error={errors.notes}>
                 {({ id: fieldId, invalid, describedBy }) => (
                   <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.notes} onChange={update('notes')} maxLength={2000} disabled={locked} />
                 )}

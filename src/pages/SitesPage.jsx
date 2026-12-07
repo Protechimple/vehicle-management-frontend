@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { sitesApi } from '../api/client';
+import { sitesApi, listAll } from '../api/client';
 import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import Can from '../components/Can';
 import DeleteWordModal from '../components/DeleteWordModal';
@@ -55,10 +55,21 @@ function StatusBadge({ status }) {
   return <Badge tone={status === 'archived' ? 'neutral' : 'success'}>{status}</Badge>;
 }
 
+// Site names are unique within the organisation, archived sites included. Like the server, the match ignores case and
+// accents, so "D-mart" and "d-mart" clash. The server checks again on save (it also sees sites this user can't).
+function duplicateSiteMessage(value, sites, initial) {
+  const name = tidyName(value);
+  const clash = sites.find((s) => s.id !== initial?.id && s.name.localeCompare(name, undefined, { sensitivity: 'base' }) === 0);
+  if (!clash) return undefined;
+  return clash.status === 'archived'
+    ? `An archived site named "${clash.name}" already exists. Restore it from the Archived list, or choose a different name.`
+    : `A site named "${clash.name}" already exists. Choose a different name.`;
+}
+
 // `initial` is the saved site on an edit, so values saved before these rules can stay as they are.
-function validatorsFor(initial) {
+function validatorsFor(initial, sites) {
   return {
-    name: (value) => validateLettersOnlyName(value, 'Site name', initial?.name),
+    name: (value) => validateLettersOnlyName(value, 'Site name', initial?.name) ?? duplicateSiteMessage(value, sites, initial),
     location: (value) => validateLocation(value, initial?.location),
   };
 }
@@ -71,6 +82,20 @@ function SiteForm({ mode, initial, onCancel, onSaved }) {
   const [error, setError] = useState(null);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // Every site's name, active and archived, for the duplicate check. If they can't be loaded, the server still checks.
+  const [sites, setSites] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([listAll(sitesApi.list), listAll(sitesApi.list, { status: 'archived' })])
+      .then(([active, archived]) => {
+        if (!cancelled) setSites([...active.data, ...archived.data]);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const update = (field) => (event) => {
     const value = event.target.value;
@@ -81,14 +106,14 @@ function SiteForm({ mode, initial, onCancel, onSaved }) {
   // Check a field when the user leaves it, but don't nag about an empty field they only tabbed through.
   const check = (field) => () => {
     if (!form[field].trim()) return;
-    setErrors((e) => ({ ...e, [field]: validatorsFor(initial)[field](form[field]) }));
+    setErrors((e) => ({ ...e, [field]: validatorsFor(initial, sites)[field](form[field]) }));
   };
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError(null);
     const found = {};
-    for (const [field, validate] of Object.entries(validatorsFor(initial))) {
+    for (const [field, validate] of Object.entries(validatorsFor(initial, sites))) {
       const message = validate(form[field]);
       if (message) found[field] = message;
     }
