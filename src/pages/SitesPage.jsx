@@ -1,30 +1,77 @@
 import { useCallback, useEffect, useState } from 'react';
-import { sitesApi, usersApi } from '../api/client';
+import { sitesApi, listAll } from '../api/client';
 import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
 import Can from '../components/Can';
 import DeleteWordModal from '../components/DeleteWordModal';
+import { tidyName, validateLettersOnlyName, validateLocation } from '../utils/placeValidation';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Active (default)' },
   { value: 'archived', label: 'Archived' },
 ];
 
-function plural(count, noun) {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
+// Before deleting, ask the server what still points at the site. A site with linked records can't be deleted;
+// one with none is removed for good. The server checks again when deleting, so this only spares the user a wasted step.
+// Sized for phones as small as 320px: long site names wrap instead of widening the dialog, the module list goes to
+// two columns only when there is room, and the Close button spans the footer on touch-sized screens.
+function SiteBlockedModal({ site, modules, onClose }) {
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="This site can't be deleted"
+      footer={
+        <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto pointer-coarse:min-h-11">
+          Close
+        </Button>
+      }
+    >
+      <div
+        role="alert"
+        className="flex items-start gap-2.5 rounded border border-warning-600/30 bg-warning-50 px-3 py-2.5 text-sm text-warning-600"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 3.5 2.5 16.5h15L10 3.5Z" />
+          <path d="M10 8.5v3.5M10 14.25v.01" />
+        </svg>
+        <p className="min-w-0 wrap-anywhere">
+          <span className="font-semibold">{site.name}</span> has records in the modules below, so it can't be deleted.
+        </p>
+      </div>
 
-function archiveDescription(site, impact) {
-  const base = `${site?.name} will be archived and disappear from the site list. Assets currently assigned to it keep their assignment.`;
-  if (!impact) return `${base} Checking what is at this site…`;
-  if (impact.failed) return base;
-  const here = `It has ${plural(impact.assets, 'asset')} and ${plural(impact.supervisors, 'user')} working there.`;
-  const warning =
-    impact.supervisors > 0 ? " The people working there can't add records for it until you move them to another site." : '';
-  return `${base} ${here}${warning}`;
+      <h3 className="mt-4 mb-2 text-sm font-semibold text-steel-700">Affected modules</h3>
+      <ul className={`grid gap-x-6 text-sm text-steel-700 ${modules.length > 4 ? 'sm:grid-cols-2' : ''}`}>
+        {modules.map((name) => (
+          <li key={name} className="min-w-0 border-b border-steel-100 py-1.5 wrap-anywhere">
+            {name}
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
 }
 
 function StatusBadge({ status }) {
   return <Badge tone={status === 'archived' ? 'neutral' : 'success'}>{status}</Badge>;
+}
+
+// Site names are unique within the organisation, archived sites included. Like the server, the match ignores case and
+// accents, so "D-mart" and "d-mart" clash. The server checks again on save (it also sees sites this user can't).
+function duplicateSiteMessage(value, sites, initial) {
+  const name = tidyName(value);
+  const clash = sites.find((s) => s.id !== initial?.id && s.name.localeCompare(name, undefined, { sensitivity: 'base' }) === 0);
+  if (!clash) return undefined;
+  return clash.status === 'archived'
+    ? `An archived site named "${clash.name}" already exists. Restore it from the Archived list, or choose a different name.`
+    : `A site named "${clash.name}" already exists. Choose a different name.`;
+}
+
+// `initial` is the saved site on an edit, so values saved before these rules can stay as they are.
+function validatorsFor(initial, sites) {
+  return {
+    name: (value) => validateLettersOnlyName(value, 'Site name', initial?.name) ?? duplicateSiteMessage(value, sites, initial),
+    location: (value) => validateLocation(value, initial?.location),
+  };
 }
 
 function SiteForm({ mode, initial, onCancel, onSaved }) {
@@ -33,17 +80,50 @@ function SiteForm({ mode, initial, onCancel, onSaved }) {
     location: initial?.location ?? '',
   });
   const [error, setError] = useState(null);
+  const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // Every site's name, active and archived, for the duplicate check. If they can't be loaded, the server still checks.
+  const [sites, setSites] = useState([]);
 
-  const update = (field) => (event) => setForm((f) => ({ ...f, [field]: event.target.value }));
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([listAll(sitesApi.list), listAll(sitesApi.list, { status: 'archived' })])
+      .then(([active, archived]) => {
+        if (!cancelled) setSites([...active.data, ...archived.data]);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const update = (field) => (event) => {
+    const value = event.target.value;
+    setForm((f) => ({ ...f, [field]: value }));
+    setErrors((e) => ({ ...e, [field]: undefined }));
+  };
+
+  // Check a field when the user leaves it, but don't nag about an empty field they only tabbed through.
+  const check = (field) => () => {
+    if (!form[field].trim()) return;
+    setErrors((e) => ({ ...e, [field]: validatorsFor(initial, sites)[field](form[field]) }));
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError(null);
+    const found = {};
+    for (const [field, validate] of Object.entries(validatorsFor(initial, sites))) {
+      const message = validate(form[field]);
+      if (message) found[field] = message;
+    }
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     setSubmitting(true);
     try {
+      const payload = { name: tidyName(form.name), location: form.location.trim() || null };
       const response =
-        mode === 'create' ? await sitesApi.create(form) : await sitesApi.update(initial.id, form);
+        mode === 'create' ? await sitesApi.create(payload) : await sitesApi.update(initial.id, payload);
       onSaved(response.message);
     } catch (err) {
       setError(err.message);
@@ -56,7 +136,7 @@ function SiteForm({ mode, initial, onCancel, onSaved }) {
     <form onSubmit={handleSubmit} noValidate>
       <Alert tone="error">{error}</Alert>
 
-      <Field label="Name" required>
+      <Field label="Name" required error={errors.name} hint="Letters and spaces only, e.g. Chakan Plant">
         {({ id, invalid, describedBy }) => (
           <Input
             id={id}
@@ -64,13 +144,14 @@ function SiteForm({ mode, initial, onCancel, onSaved }) {
             describedBy={describedBy}
             value={form.name}
             onChange={update('name')}
+            onBlur={check('name')}
             maxLength={150}
             required
           />
         )}
       </Field>
 
-      <Field label="Location">
+      <Field label="Location" error={errors.location}>
         {({ id, invalid, describedBy }) => (
           <Input
             id={id}
@@ -78,7 +159,9 @@ function SiteForm({ mode, initial, onCancel, onSaved }) {
             describedBy={describedBy}
             value={form.location}
             onChange={update('location')}
+            onBlur={check('location')}
             maxLength={255}
+            placeholder="e.g. Talegaon Dabhade to Chakan (SH-55), Pune"
           />
         )}
       </Field>
@@ -100,8 +183,9 @@ export default function SitesPage() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [formState, setFormState] = useState(null);
-  const [archiving, setArchiving] = useState(null);
-  const [archiveImpact, setArchiveImpact] = useState(null);
+  // { site, modules } once the server has said which modules still hold records for the site.
+  const [deleting, setDeleting] = useState(null);
+  const [checkingId, setCheckingId] = useState(null);
   const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [restoringId, setRestoringId] = useState(null);
@@ -125,33 +209,26 @@ export default function SitesPage() {
     return () => clearTimeout(timer);
   }, [filters, load]);
 
-  // Before archiving, show what is still at the site so the admin can move its supervisors first.
-  useEffect(() => {
-    if (!archiving) return undefined;
-    let cancelled = false;
-    setArchiveImpact(null);
-    Promise.all([sitesApi.assets(archiving.id), usersApi.list()])
-      .then(([assetsResponse, usersResponse]) => {
-        if (cancelled) return;
-        const supervisors = usersResponse.data.filter(
-          (user) => user.role !== 'admin' && user.status === 'active' && (user.siteIds ?? [user.siteId]).map(Number).includes(Number(archiving.id))
-        );
-        setArchiveImpact({ assets: assetsResponse.data.length, supervisors: supervisors.length });
-      })
-      .catch(() => {
-        if (!cancelled) setArchiveImpact({ failed: true });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [archiving]);
+  async function startDelete(site) {
+    setCheckingId(site.id);
+    setError(null);
+    setDeleteError(null);
+    try {
+      const response = await sitesApi.dependencies(site.id);
+      setDeleting({ site, modules: response.data.modules });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCheckingId(null);
+    }
+  }
 
-  async function handleArchive() {
+  async function handleDelete() {
     setDeletePending(true);
     setDeleteError(null);
     try {
-      await sitesApi.remove(archiving.id, 'DELETE');
-      setArchiving(null);
+      await sitesApi.remove(deleting.site.id, 'DELETE');
+      setDeleting(null);
       await load(filters);
     } catch (err) {
       setDeleteError(err.message);
@@ -192,15 +269,14 @@ export default function SitesPage() {
             </button>
           </Can>
           <Can resource="SITE" action="DELETE">
-            {s.status === 'active' && (
-              <button
-                type="button"
-                className="font-semibold text-danger-600 hover:underline"
-                onClick={() => setArchiving(s)}
-              >
-                Delete
-              </button>
-            )}
+            <button
+              type="button"
+              className="font-semibold text-danger-600 hover:underline disabled:opacity-60"
+              disabled={checkingId === s.id}
+              onClick={() => startDelete(s)}
+            >
+              {checkingId === s.id ? 'Checking…' : 'Delete'}
+            </button>
           </Can>
           <Can resource="SITE" action="RESTORE">
             {s.status === 'archived' && (
@@ -296,12 +372,17 @@ export default function SitesPage() {
         )}
       </Modal>
 
+      {deleting && deleting.modules.length > 0 && (
+        <SiteBlockedModal site={deleting.site} modules={deleting.modules} onClose={() => setDeleting(null)} />
+      )}
+
       <DeleteWordModal
-        open={archiving !== null}
-        title="Delete this site?"
-        description={archiveDescription(archiving, archiveImpact)}
-        onCancel={() => setArchiving(null)}
-        onConfirm={handleArchive}
+        open={deleting !== null && deleting.modules.length === 0}
+        title="Permanently delete this site?"
+        description={`${deleting?.site.name} has no linked records. It will be removed completely and can't be restored.`}
+        confirmLabel="Delete permanently"
+        onCancel={() => setDeleting(null)}
+        onConfirm={handleDelete}
         pending={deletePending}
         error={deleteError}
       />

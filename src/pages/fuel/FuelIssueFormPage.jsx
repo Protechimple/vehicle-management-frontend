@@ -16,6 +16,7 @@ import {
   todayDateOnly,
 } from '../../config/fuel';
 import { breakable } from '../../utils/amount';
+import { lettersRequiredError, NOTES_NUMBERS_ONLY } from '../../utils/textValidation';
 
 function currentMeter(assetType, asset) {
   if (!asset) return null;
@@ -179,6 +180,8 @@ export default function FuelIssueFormPage() {
     }
     if (form.meterReading === '') found.meterReading = 'Enter the meter reading at fill-up.';
     else if (!(Number(form.meterReading) >= 0)) found.meterReading = 'Meter reading cannot be negative.';
+    const notes = lettersRequiredError(form.notes, NOTES_NUMBERS_ONLY, existing?.notes);
+    if (notes) found.notes = notes;
     return found;
   }
 
@@ -246,7 +249,7 @@ export default function FuelIssueFormPage() {
               onSelect={chooseSource}
               disabled={isEdit}
               title="From site stock"
-              description="Filled from the cans at the site. Cost comes from the site's average price."
+              description="Filled from the tanks at the site. Cost comes from the site's average price."
             />
             <SourceOption
               value="DIRECT_PUMP"
@@ -417,7 +420,7 @@ export default function FuelIssueFormPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <Field label="Notes">
+              <Field label="Notes" error={errors.notes}>
                 {({ id: fieldId, invalid, describedBy }) => (
                   <Input id={fieldId} invalid={invalid} describedBy={describedBy} value={form.notes} onChange={update('notes')} maxLength={2000} />
                 )}

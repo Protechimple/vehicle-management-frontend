@@ -6,14 +6,30 @@ import { formatCurrency, formatDateOnly, formatNumber } from '../../config/fuel'
 // The reasons a user picks for an adjustment. "Found" is made by the system when missing material of a dispatch turns up.
 export const ADJUSTMENT_REASONS = ['Lost', 'Stock count'];
 
-// The four ways stock moves. Material is bought into a site, dispatched from site to site, and scrapped at the end;
-// adjustments correct a site's stock.
+// The ways stock moves. Material is bought into a site, dispatched from site to site, and scrapped at the end;
+// adjustments correct a site's stock. At a site, material is issued from the store to the workers and returned.
+// A return has no button of its own: it is recorded from its issue.
 export const ENTRY_TYPES = {
   purchase: { label: 'Purchase', button: '+ Purchase', title: 'New purchase', action: 'PURCHASE', tone: 'success', submit: 'Save purchase' },
   dispatch: { label: 'Dispatch', button: '+ Dispatch', title: 'New dispatch', action: 'DISPATCH', tone: 'warning', submit: 'Save dispatch' },
   scrap: { label: 'Scrap', button: '+ Scrap', title: 'New scrap', action: 'SCRAP', tone: 'danger', submit: 'Save scrap' },
   adjustment: { label: 'Adjustment', button: '+ Adjustment', title: 'New adjustment', action: 'ADJUST', tone: 'brand', submit: 'Save adjustment' },
+  issue: { label: 'Issue', button: '+ Issue', title: 'Issue to workers', action: 'ISSUE', tone: 'brand', submit: 'Save issue' },
+  return: { label: 'Return', button: null, title: 'Return', action: 'RETURN', tone: 'success', submit: null },
+  // Material used up at work (cement and the like), recorded on a return.
+  consume: { label: 'Used', button: null, title: 'Used at work', action: 'RETURN', tone: 'neutral', submit: null },
 };
+
+// The entry types that have their own "+" button and form.
+export const NEW_ENTRY_TYPES = Object.entries(ENTRY_TYPES).filter(([, meta]) => meta.button);
+
+// Where an issue stands: open while some of it is still with the workers.
+export function IssueStatusBadge({ entry }) {
+  return entry.issueStatus === 'open' ? <Badge tone="warning">With workers</Badge> : <Badge tone="success">Closed</Badge>;
+}
+
+// Closed: everything issued has been returned, used up, scrapped or written off.
+export const issueStatusLabel = (entry) => (entry.issueStatus === 'open' ? 'With workers' : 'Closed');
 
 export function EntryTypeBadge({ type }) {
   return <Badge tone={ENTRY_TYPES[type]?.tone ?? 'neutral'}>{ENTRY_TYPES[type]?.label ?? type}</Badge>;
@@ -94,9 +110,23 @@ export function vehicleText(entry) {
 export function entryDetail(entry) {
   if (entry.entryType === 'purchase') return [entry.supplierName, entry.billNumber && `Bill ${entry.billNumber}`].filter(Boolean).join(' · ');
   if (entry.entryType === 'dispatch') return vehicleText(entry);
-  if (entry.entryType === 'scrap') return entry.scrapValue != null ? `Scrap value ${formatCurrency(entry.scrapValue)}` : (entry.remarks ?? '');
+  if (entry.entryType === 'issue') return issueText(entry);
+  if (entry.entryType === 'return') return `Back to store · from ${entry.relatedEntryNumber ?? 'an issue'}`;
+  // Scrap and losses recorded by a return: the material came back damaged, or was lost at work.
+  const atWork = entry.relatedEntryType === 'return';
+  if (entry.entryType === 'scrap') {
+    const scrap = entry.scrapValue != null ? `Scrap value ${formatCurrency(entry.scrapValue)}` : '';
+    return atWork ? ['Damaged at work', scrap].filter(Boolean).join(' · ') : scrap || (entry.remarks ?? '');
+  }
+  if (entry.entryType === 'consume') return `Used at work · ${entry.relatedEntryNumber ?? 'a return'}`;
   if (entry.reason === 'Found') return `Found · missing from ${entry.relatedEntryNumber ?? 'a dispatch'}`;
+  if (atWork) return `Lost at work · ${entry.relatedEntryNumber}`;
   return entry.reason;
+}
+
+// What an issue was for and who took it, in words.
+export function issueText(entry) {
+  return [entry.purpose, entry.issuedTo && `To ${entry.issuedTo}`].filter(Boolean).join(' · ');
 }
 
 // The sites to pick from: `own` are the user's sites (where they record entries), `all` every active site (where a

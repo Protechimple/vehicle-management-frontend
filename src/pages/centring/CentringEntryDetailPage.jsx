@@ -5,7 +5,7 @@ import { Alert, BackLink, Button, Card, Field, Input, Modal, Spinner, Table } fr
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import { useAuth } from '../../context/AuthContext';
-import { DispatchStatusBadge, EntryTypeBadge, coversSite, entryDateTime, formatQuantity, receivedDateTime, vehicleText } from '../../components/centring/centringCommon';
+import { DispatchStatusBadge, EntryTypeBadge, IssueStatusBadge, coversSite, entryDateTime, formatQuantity, receivedDateTime, vehicleText } from '../../components/centring/centringCommon';
 import { formatCurrency, todayDateOnly } from '../../config/fuel';
 
 function Detail({ label, children }) {
@@ -75,6 +75,11 @@ export default function CentringEntryDetailPage() {
   const isDispatch = type === 'dispatch';
   const isScrap = type === 'scrap';
   const isAdjustment = type === 'adjustment';
+  const isIssue = type === 'issue';
+  const isReturn = type === 'return';
+  // Issue and return move material between the site's store and its workers, and carry no value.
+  const work = isIssue || isReturn;
+  const openIssue = isIssue && entry.issueStatus === 'open';
   const received = isDispatch && entry.dispatchStatus === 'received';
   const inTransit = isDispatch && entry.dispatchStatus === 'in_transit';
   const atReceivingSite = coversSite(siteIds, entry.toSiteId);
@@ -96,7 +101,7 @@ export default function CentringEntryDetailPage() {
     ...(showShort ? [] : [{ key: 'group', label: 'Category › Sub category', render: (l) => [l.categoryName, l.subCategoryName].filter(Boolean).join(' › ') }]),
     {
       key: 'quantity',
-      label: isAdjustment ? 'Change' : isDispatch ? 'Sent' : isScrap ? 'Scrapped' : 'Quantity',
+      label: isAdjustment ? 'Change' : isDispatch ? 'Sent' : isScrap ? 'Scrapped' : isIssue ? 'Issued' : isReturn ? 'Came back' : 'Quantity',
       align: 'right',
       render: (l) => (
         <span className="font-semibold whitespace-nowrap tabular-nums">
@@ -106,6 +111,25 @@ export default function CentringEntryDetailPage() {
       ),
     },
     ...(received ? [{ key: 'received', label: 'Received', align: 'right', render: (l) => quantityCell(l.receivedQuantity, l.unit, 'font-semibold') }] : []),
+    // An issue: what has come back so far, and what is still with the workers. A return: how what came back was split.
+    ...(work
+      ? [
+          { key: 'returned', label: 'Returned (good)', align: 'right', render: (l) => quantityCell(l.returnedQuantity, l.unit) },
+          { key: 'used', label: 'Used at work', align: 'right', render: (l) => (l.usedQuantity > 0 ? quantityCell(l.usedQuantity, l.unit) : <span className="text-steel-400">—</span>) },
+          { key: 'damaged', label: 'Damaged', align: 'right', render: (l) => (l.damagedQuantity > 0 ? quantityCell(l.damagedQuantity, l.unit, 'text-danger-600') : <span className="text-steel-400">—</span>) },
+          { key: 'lost', label: 'Lost', align: 'right', render: (l) => (l.lostQuantity > 0 ? quantityCell(l.lostQuantity, l.unit, 'text-danger-600') : <span className="text-steel-400">—</span>) },
+        ]
+      : []),
+    ...(isIssue
+      ? [
+          {
+            key: 'withWorkers',
+            label: 'With workers',
+            align: 'right',
+            render: (l) => (l.withWorkers > 0 ? quantityCell(l.withWorkers, l.unit, 'font-semibold text-warning-600') : <span className="text-steel-400">—</span>),
+          },
+        ]
+      : []),
     ...(showShort
       ? [
           {
@@ -137,7 +161,7 @@ export default function CentringEntryDetailPage() {
       : []),
     // Every kind of entry shows what one unit cost, GST included: a purchase's price with its GST, and a dispatch, scrap
     // or adjustment at the site's rate, which already includes GST.
-    ...(seesCost
+    ...(seesCost && !work
       ? [
           {
             key: 'unitCost',
@@ -182,6 +206,7 @@ export default function CentringEntryDetailPage() {
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">
             {entry.entryNumber} <EntryTypeBadge type={type} />
             {isDispatch && <DispatchStatusBadge entry={entry} />}
+            {isIssue && <IssueStatusBadge entry={entry} />}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -199,6 +224,13 @@ export default function CentringEntryDetailPage() {
               </Button>
             </Can>
           )}
+          {openIssue && atReceivingSite && (
+            <Can resource="CENTRING" action="RETURN">
+              <Button as={Link} to={`/centring/movements/${entry.id}/return`}>
+                Return / Used
+              </Button>
+            </Can>
+          )}
           <Can resource="CENTRING" action="DELETE">
             <Button variant="secondary" onClick={() => setDeleting(true)}>
               Delete
@@ -211,6 +243,11 @@ export default function CentringEntryDetailPage() {
       {inTransit && (
         <Alert tone="warning">
           This material has left {entry.fromSiteName} and is on its way. It is added to {entry.siteName} when {entry.siteName} receives it and counts what arrived.
+        </Alert>
+      )}
+      {openIssue && (
+        <Alert tone="warning">
+          Some of this material is still with the workers. When the work is done, use “Return” to put what comes back into the store at {entry.siteName}.
         </Alert>
       )}
       {received && entry.missingQuantity > 0 && (
@@ -242,18 +279,27 @@ export default function CentringEntryDetailPage() {
           ) : (
             <Detail label="Site">{entry.siteName}</Detail>
           )}
+          {isIssue && <Detail label="Work / purpose">{entry.purpose}</Detail>}
+          {isIssue && <Detail label="Issued to">{entry.issuedTo}</Detail>}
           {isAdjustment && <Detail label="Reason">{entry.reason}</Detail>}
-          {isAdjustment && entry.relatedEntryId && (
+          {entry.relatedEntryId && entry.relatedEntryType !== 'dispatch' && (
+            <Detail label={isReturn ? 'Returned against' : 'Recorded by return'}>
+              <Link to={`/centring/movements/${entry.relatedEntryId}`} className="font-semibold text-brand-600 hover:underline">
+                {entry.relatedEntryNumber}
+              </Link>
+            </Detail>
+          )}
+          {isAdjustment && entry.relatedEntryType === 'dispatch' && (
             <Detail label="Missing from">
               <Link to={`/centring/movements/${entry.relatedEntryId}`} className="font-semibold text-brand-600 hover:underline">
                 {entry.relatedEntryNumber}
               </Link>
             </Detail>
           )}
-          {seesCost && <Detail label={isPurchase ? 'Total incl. GST' : isScrap ? 'Cost written off' : 'Value incl. GST'}>{formatCurrency(entry.totalAmount)}</Detail>}
+          {seesCost && !work && <Detail label={isPurchase ? 'Total incl. GST' : isScrap ? 'Cost written off' : 'Value incl. GST'}>{formatCurrency(entry.totalAmount)}</Detail>}
           {seesCost && isScrap && <Detail label="Scrap value">{formatCurrency(entry.scrapValue)}</Detail>}
           {seesCost && isScrap && <Detail label="Loss (cost − scrap value)">{formatCurrency(entry.totalAmount - entry.scrapValue)}</Detail>}
-          <Detail label={isDispatch ? 'Dispatched by' : 'Recorded by'}>{entry.createdByName}</Detail>
+          <Detail label={isDispatch ? 'Dispatched by' : isIssue ? 'Issued by' : 'Recorded by'}>{entry.createdByName}</Detail>
           <Detail label="Remarks">{entry.remarks}</Detail>
         </dl>
       </Card>
@@ -262,6 +308,20 @@ export default function CentringEntryDetailPage() {
         <Table columns={columns} rows={entry.lines} getRowKey={(l) => l.itemId} />
       </div>
       {isAdjustment && entry.reason === 'Stock count' && <p className="mt-2 text-xs text-steel-500">A stock count saves only the items whose count differed from the system.</p>}
+      {entry.linkedEntries?.length > 0 && (
+        <p className="mt-2 text-sm text-steel-600">
+          {isIssue ? 'Returns: ' : 'Recorded as: '}
+          {entry.linkedEntries.map((f, i) => (
+            <span key={f.id}>
+              {i > 0 && ', '}
+              <Link to={`/centring/movements/${f.id}`} className="font-semibold text-brand-600 hover:underline">
+                {f.entryNumber}
+              </Link>
+              {!isIssue && <span className="text-steel-500"> ({ { scrap: 'damaged → scrap', consume: 'used at work' }[f.entryType] ?? 'lost' })</span>}
+            </span>
+          ))}
+        </p>
+      )}
       {entry.foundEntries?.length > 0 && (
         <p className="mt-2 text-sm text-steel-600">
           Found later:{' '}

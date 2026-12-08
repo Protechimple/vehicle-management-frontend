@@ -21,7 +21,8 @@ function formatLitres(value) {
 // instead of squeezing its bars.
 const VISIBLE_BARS = 6;
 
-// Bars inside the Dashboard's period are highlighted; clicking a bar makes that month the period.
+// The chart always runs up to this month. Bars inside the Dashboard's period are highlighted, the rest stay as they
+// are; clicking a bar makes that month the period.
 function TrendChart({ trend, range, onSelect }) {
   const scrollerRef = useRef(null);
   const max = Math.max(...trend.map((m) => m.fuel + m.parts), 0);
@@ -29,17 +30,24 @@ function TrendChart({ trend, range, onSelect }) {
   const first = trend[0]?.month;
   const last = trend[trend.length - 1]?.month;
 
-  // The chart ends with the period's last month: start scrolled to it, with earlier months to the left (the scrollbar
-  // is always shown, so it is plain that there are more).
+  // Keep the highlighted bars in view: when the period is not already on screen, centre it (the browser stops at
+  // either end, so this month's period sits at the right edge). The scrollbar shows there are more months either side.
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
-  }, [first, last]);
+    if (!scroller) return;
+    const selected = [...scroller.querySelectorAll('[aria-pressed="true"]')];
+    if (selected.length === 0) return;
+    // Bar positions from the chart's own left edge (it is `relative`, so it is their offsetParent).
+    const start = selected[0].offsetLeft;
+    const end = selected[selected.length - 1].offsetLeft + selected[selected.length - 1].offsetWidth;
+    const inView = start >= scroller.scrollLeft && end <= scroller.scrollLeft + scroller.clientWidth;
+    if (!inView) scroller.scrollLeft = (start + end) / 2 - scroller.clientWidth / 2;
+  }, [first, last, range.from, range.to]);
 
   return (
     <div
       ref={scrollerRef}
-      className="grid min-w-0 flex-1 grid-flow-col gap-(--bar-gap) overflow-x-auto overscroll-x-contain [--bar-gap:0.125rem] @lg:[--bar-gap:0.375rem] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-steel-300 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-steel-100"
+      className="relative grid min-w-0 flex-1 grid-flow-col gap-(--bar-gap) overflow-x-auto overscroll-x-contain [--bar-gap:0.125rem] @lg:[--bar-gap:0.375rem] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-steel-300 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-steel-100"
       style={{
         gridAutoColumns: `calc((100% - ${VISIBLE_BARS - 1} * var(--bar-gap)) / ${VISIBLE_BARS})`,
         paddingBottom: trend.length > VISIBLE_BARS ? '0.25rem' : undefined,
