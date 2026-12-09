@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { stockAdjustmentsApi } from '../../api/client';
-import { Alert, Badge, Card, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Card, Spinner, Table, BackLink, PageTitle, ActionLabel } from '../../components/ui';
+import { BatchCostButtonCell } from '../../components/BatchCost';
 
 function Detail({ label, children }) {
   return (
@@ -30,7 +31,7 @@ export default function StockAdjustmentDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
         <Link to="/inventory/movements" state={{ type: "ADJUSTMENT" }} className="font-semibold text-brand-600 hover:underline">
-          Back to stock adjustments
+          <ActionLabel>Back to stock adjustments</ActionLabel>
         </Link>
       </div>
     );
@@ -40,7 +41,7 @@ export default function StockAdjustmentDetailPage() {
 
 
   const columns = [
-    { key: 'itemId', label: 'Item', render: (row) => row.itemName ?? '—' },
+    { key: 'itemId', label: 'Item', wrap: true, render: (row) => row.itemName ?? '—' },
     { key: 'systemQuantity', label: 'System had', render: (row) => row.systemQuantity.toLocaleString() },
     { key: 'countedQuantity', label: 'Counted', render: (row) => row.countedQuantity.toLocaleString() },
     {
@@ -53,13 +54,18 @@ export default function StockAdjustmentDetailPage() {
         </Badge>
       ),
     },
+    {
+      key: 'batches',
+      label: 'Purchase batch',
+      render: (row) => <BatchCostButtonCell batches={row.batches} title={`${adjustment.adjustmentNumber} — ${row.itemName ?? ''}`} purchasePath={(b) => `/inventory/purchases/${b.purchaseId}`} />,
+    },
   ];
 
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-5">
         <BackLink to="/inventory/movements" state={{ type: "ADJUSTMENT" }} label="All stock adjustments" />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">{adjustment.adjustmentNumber}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{adjustment.adjustmentNumber}</PageTitle>
       </div>
 
       <Card title="Adjustment details">

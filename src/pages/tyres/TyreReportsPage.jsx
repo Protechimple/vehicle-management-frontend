@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Select, Spinner, Tabs, FilterDate } from '../../components/ui';
+import { Alert, Select, Spinner, Tabs, FilterDate, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import ReportTable from '../../components/ReportTable';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { assetTyresPath, formatCurrency, formatNumber, meterUnit, todayDateOnly } from '../../config/tyres';
-import { breakable } from '../../utils/amount';
 
 const TABS = [
   { value: 'assets', label: 'By vehicle & machine' },
@@ -15,15 +14,11 @@ const TABS = [
 
 function Tiles({ items }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <SummaryTiles>
       {items.map(([label, value, hint]) => (
-        <div key={label} className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-0.5 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
-          {hint && <dd className="text-xs text-steel-500">{breakable(hint)}</dd>}
-        </div>
+        <SummaryTile key={label} label={label} value={value} detail={hint} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
 
@@ -37,6 +32,7 @@ export function AssetReport({ data }) {
     {
       key: 'asset',
       label: 'Vehicle / machine',
+      wrap: 'wide',
       sortable: true,
       sortValue: (r) => r.assetLabel ?? '',
       render: (r) => (
@@ -109,7 +105,7 @@ export function CostReport({ data }) {
     { key: 'repairCost', label: 'Puncture & remould', align: 'right', sortable: true, sortValue: (r) => r.repairCost, render: (r) => money(r.repairCost) },
   ];
   const supplierColumns = [
-    { key: 'supplierName', label: 'Supplier', sortable: true, sortValue: (r) => r.supplierName ?? '', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
+    { key: 'supplierName', label: 'Supplier', wrap: true, sortable: true, sortValue: (r) => r.supplierName ?? '', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
     { key: 'purchases', label: 'Purchases', align: 'right', sortable: true, sortValue: (r) => r.purchases, render: (r) => num(r.purchases) },
     { key: 'tyres', label: 'Tyres', align: 'right', sortable: true, sortValue: (r) => r.tyres, render: (r) => num(r.tyres) },
     { key: 'beforeTax', label: 'Before GST', align: 'right', sortable: true, sortValue: (r) => r.beforeTax, render: (r) => money(r.beforeTax) },
@@ -179,7 +175,7 @@ export default function TyreReportsPage() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-xl font-semibold text-steel-900">Tyre Reports</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Tyre Reports</PageTitle>
         <p className="mt-1 text-steel-500">Tyre cost for each vehicle and machine, and where the tyre money went. Leave the dates empty to see all records.</p>
       </div>
 

@@ -14,6 +14,8 @@ import {
   formatDateTime,
   formatRelative,
 } from './tenantDisplay';
+import { ArrowRight, CircleCheck } from 'lucide-react';
+import { ActionLabel } from '../../components/ui/icons';
 
 const flushBody = '[&>div:last-child]:p-0';
 
@@ -29,6 +31,7 @@ function OrganizationsActivity({ rows, days }) {
     {
       key: 'organizationName',
       label: 'Organization',
+      wrap: true,
       render: (org) => (
         <Link to={`/platform/tenants/${org.tenantId}`} className="group flex items-center gap-3">
           <Initials name={org.organizationName} />
@@ -100,7 +103,7 @@ export default function PlatformOverviewPage() {
         description="Everything happening across the organizations on VMMS."
         actions={
           <Button as={Link} to="/platform/tenants/new">
-            + Create organization
+            Create organization
           </Button>
         }
       />
@@ -123,7 +126,7 @@ export default function PlatformOverviewPage() {
           subtitle={`Each organization's own numbers · most recently active first`}
           actions={
             <Link to="/platform/tenants" className="text-sm font-semibold text-brand-600 hover:underline">
-              View all →
+              <ActionLabel icon={ArrowRight} end>View all</ActionLabel>
             </Link>
           }
           className={`min-w-0 ${flushBody}`}
@@ -177,9 +180,7 @@ export default function PlatformOverviewPage() {
           >
             {quietOrganizations.rows.length === 0 ? (
               <div className="flex items-center gap-2 px-5 py-4 text-sm text-success-600">
-                <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m4.5 10.5 3.5 3.5 7.5-8" />
-                </svg>
+                <CircleCheck aria-hidden="true" className="size-4.5" />
                 Every active organization is in use.
               </div>
             ) : (

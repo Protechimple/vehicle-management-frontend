@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adblueApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -100,6 +100,7 @@ export default function AdBlueFillingsPage() {
     {
       key: 'asset',
       label: 'Vehicle / Machinery',
+      wrap: 'wide',
       render: (r) => (
         <div className="flex flex-col">
           <span className="font-semibold text-steel-900">{r.assetLabel ?? r.assetId}</span>
@@ -109,7 +110,7 @@ export default function AdBlueFillingsPage() {
         </div>
       ),
     },
-    { key: 'siteId', label: 'Site', render: (r) => siteNames[r.siteId] ?? '—' },
+    { key: 'siteId', label: 'Site', wrap: true, render: (r) => siteNames[r.siteId] ?? '—' },
     { key: 'quantity', label: 'Litres', sortable: true, render: (r) => <span className="tabular-nums">{formatLitres(r.quantity)}</span> },
     { key: 'ratePerLitre', label: 'Rate / L', render: (r) => <span className="tabular-nums">{formatCurrency(r.ratePerLitre)}</span> },
     { key: 'totalCost', label: 'Total cost', sortable: true, render: (r) => <span className="font-semibold tabular-nums">{formatCurrency(r.totalCost)}</span> },
@@ -120,10 +121,10 @@ export default function AdBlueFillingsPage() {
         r.status === 'archived' ? (
           <Badge tone="neutral">Deleted</Badge>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Can resource="ADBLUE" action="UPDATE">
               <Link to={`/adblue/fillings/${r.id}/edit`} className="font-semibold text-brand-600 hover:underline">
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </Link>
             </Can>
             <Can resource="ADBLUE" action="DELETE">
@@ -135,7 +136,7 @@ export default function AdBlueFillingsPage() {
                   setDeleteTarget(r);
                 }}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             </Can>
           </div>
@@ -184,7 +185,7 @@ export default function AdBlueFillingsPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">AdBlue Filling Records</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">AdBlue Filling Records</PageTitle>
           <p className="mt-1 text-steel-500">AdBlue filled into each vehicle and machine from site stock.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

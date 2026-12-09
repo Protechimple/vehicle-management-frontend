@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { stockAdjustmentsApi, itemsApi, sitesApi, stockApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, PageTitle, ActionLabel } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useItemIdsInStock from '../../hooks/useItemIdsInStock';
 import { todayDateOnly } from '../../config/fuel';
@@ -37,8 +37,9 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
 
   const counted = line.countedQuantity === '' ? null : Number(line.countedQuantity);
   const difference = counted != null && currentQuantity != null ? Math.round((counted - currentQuantity) * 1000) / 1000 : null;
-  // A rate is needed only for stock found of an item this site holds none of, and only if it never came here.
-  const mayNeedRate = currentQuantity === 0 && counted > 0;
+  // Stock found is valued at the rate of the last purchase batch that came to this site. A rate is needed only when no
+  // purchased stock of the item ever came here.
+  const mayNeedRate = difference > 0;
 
   function update(field) {
     return (event) => onChange(index, field, event.target.value);
@@ -89,7 +90,7 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
 
       {mayNeedRate && (
         <div className="sm:w-1/2 sm:pr-2">
-          <Field label="Rate (incl. GST)" hint="Only needed if this item has never been at this site. Otherwise this site's own rate is used.">
+          <Field label="Rate (incl. GST)" hint="Only needed if no purchased stock of this item has come to this site. Otherwise the rate of this site's last purchase batch is used.">
             {({ id: fieldId, invalid, describedBy }) => (
               <Input id={fieldId} invalid={invalid} describedBy={describedBy} type="number" min={0} step="any" inputMode="decimal" value={line.unitCost} onChange={update('unitCost')} />
             )}
@@ -99,7 +100,7 @@ function AdjustmentLine({ line, index, items, siteId, onChange, onRemove, canRem
 
       {canRemove && (
         <button type="button" className="mt-1 text-sm font-semibold text-danger-600 hover:underline" onClick={() => onRemove(index)}>
-          Remove this item
+          <ActionLabel>Remove this item</ActionLabel>
         </button>
       )}
     </div>
@@ -194,7 +195,7 @@ export default function StockAdjustmentFormPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">New stock adjustment</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">New stock adjustment</PageTitle>
         <p className="mt-1 text-steel-500">Enter what was physically counted. The system quantity is shown for each item and checked again when you save.</p>
       </div>
 

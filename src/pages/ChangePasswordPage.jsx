@@ -1,7 +1,7 @@
 import { Navigate, useNavigate } from 'react-router-dom';
 import { usersApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Alert } from '../components/ui';
+import { Alert, ActionLabel } from '../components/ui';
 import PasswordChangeForm from '../components/PasswordChangeForm';
 import AuthShell from './AuthShell';
 
@@ -24,7 +24,7 @@ export default function ChangePasswordPage() {
       subtitle="Set a new password to continue"
       footer={
         <button type="button" onClick={logOut} className="font-semibold text-brand-600 hover:underline">
-          Sign out
+          <ActionLabel>Sign out</ActionLabel>
         </button>
       }
     >

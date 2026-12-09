@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { sitesApi, listAll } from '../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../components/ui';
 import Can from '../components/Can';
 import DeleteWordModal from '../components/DeleteWordModal';
 import { tidyName, validateLettersOnlyName, validateLocation } from '../utils/placeValidation';
+import { TriangleAlert } from 'lucide-react';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Active (default)' },
@@ -30,10 +31,7 @@ function SiteBlockedModal({ site, modules, onClose }) {
         role="alert"
         className="flex items-start gap-2.5 rounded border border-warning-600/30 bg-warning-50 px-3 py-2.5 text-sm text-warning-600"
       >
-        <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M10 3.5 2.5 16.5h15L10 3.5Z" />
-          <path d="M10 8.5v3.5M10 14.25v.01" />
-        </svg>
+        <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
         <p className="min-w-0 wrap-anywhere">
           <span className="font-semibold">{site.name}</span> has records in the modules below, so it can't be deleted.
         </p>
@@ -251,8 +249,8 @@ export default function SitesPage() {
   }
 
   const columns = [
-    { key: 'name', label: 'Name' },
-    { key: 'location', label: 'Location', render: (s) => s.location ?? '—' },
+    { key: 'name', label: 'Name', wrap: true },
+    { key: 'location', label: 'Location', wrap: true, render: (s) => s.location ?? '—' },
     { key: 'status', label: 'Status', render: (s) => <StatusBadge status={s.status} /> },
     {
       key: 'actions',
@@ -265,7 +263,7 @@ export default function SitesPage() {
               className="font-semibold text-brand-600 hover:underline"
               onClick={() => setFormState(s)}
             >
-              Edit
+              <ActionLabel>Edit</ActionLabel>
             </button>
           </Can>
           <Can resource="SITE" action="DELETE">
@@ -299,7 +297,7 @@ export default function SitesPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Sites</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Sites</PageTitle>
           <p className="mt-1 text-steel-500">Locations a vehicle or machine can be assigned to.</p>
         </div>
         <Can resource="SITE" action="CREATE">

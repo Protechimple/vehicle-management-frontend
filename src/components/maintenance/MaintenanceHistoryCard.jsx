@@ -4,10 +4,11 @@ import { maintenanceApi } from '../../api/client';
 import { Alert, Button, Card, Pagination, Spinner, Table } from '../ui';
 import Can from '../Can';
 import MaintenanceDialogs from './MaintenanceDialogs';
-import { DowntimeCell, RowActions, StageBadge, TypeBadge } from './MaintenanceCells';
+import { DateTimeCell, DowntimeCell, RowActions, StageBadge, TypeBadge } from './MaintenanceCells';
 import useNow from '../../hooks/useNow';
-import { formatDateTime } from '../../config/maintenance';
 import { assetDisplayName, formatCurrency, meterTypeForAsset } from '../../config/fuel';
+import { ArrowRight } from 'lucide-react';
+import { ActionLabel } from '../ui/icons';
 
 const PAGE_SIZE = 10;
 
@@ -48,11 +49,11 @@ export default function MaintenanceHistoryCard({ assetType, asset, onAssetChange
   });
 
   const columns = [
-    { key: 'reportedAt', label: 'Reported', render: (r) => formatDateTime(r.reportedAt) },
+    { key: 'reportedAt', label: 'Reported', render: (r) => <DateTimeCell value={r.reportedAt} /> },
     { key: 'type', label: 'Type', render: (r) => <TypeBadge type={r.type} /> },
     { key: 'stage', label: 'Stage', render: (r) => <StageBadge stage={r.stage} /> },
     { key: 'description', label: 'Description', wrap: true, render: (r) => <span className="line-clamp-2 max-w-xs">{r.description}</span> },
-    { key: 'completedAt', label: 'Completed', render: (r) => formatDateTime(r.completedAt) },
+    { key: 'completedAt', label: 'Completed', render: (r) => <DateTimeCell value={r.completedAt} /> },
     { key: 'downtime', label: 'Downtime', render: (r) => <DowntimeCell record={r} now={now} /> },
     { key: 'totalCost', label: 'Total cost', align: 'right', render: (r) => <span className="tabular-nums">{formatCurrency(r.totalCost)}</span> },
     { key: 'actions', label: '', render: (r) => <RowActions record={r} onAction={(kind, record) => setDialog({ kind, record })} /> },
@@ -78,7 +79,7 @@ export default function MaintenanceHistoryCard({ assetType, asset, onAssetChange
         error ? null : <Spinner label="Loading maintenance" />
       ) : (
         <>
-          <div className="-mx-5">
+          <div className="-mx-4 sm:-mx-5">
             <Table columns={columns} rows={result.data} getRowKey={(r) => r.id} emptyMessage="No maintenance has been recorded for this asset yet." />
           </div>
           {result.pagination.pages > 1 && (
@@ -89,7 +90,7 @@ export default function MaintenanceHistoryCard({ assetType, asset, onAssetChange
               to={`/maintenance/history?assetType=${assetType}&assetId=${encodeURIComponent(asset.assetId)}`}
               className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline"
             >
-              Open in Maintenance History →
+              <ActionLabel icon={ArrowRight} end>Open in Maintenance History</ActionLabel>
             </Link>
           )}
         </>

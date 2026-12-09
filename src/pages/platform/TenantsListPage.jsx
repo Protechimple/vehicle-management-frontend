@@ -70,6 +70,7 @@ export default function TenantsListPage() {
     {
       key: 'organizationName',
       label: 'Organization',
+      wrap: true,
       render: (t) => (
         <Link to={`/platform/tenants/${t.tenantId}`} className="group flex items-center gap-3">
           <Initials name={t.organizationName} />
@@ -135,7 +136,7 @@ export default function TenantsListPage() {
         description="Every organization on VMMS. Only a Super Admin can create one."
         actions={
           <Button as={Link} to="/platform/tenants/new">
-            + Create organization
+            Create organization
           </Button>
         }
       />
@@ -144,14 +145,10 @@ export default function TenantsListPage() {
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative sm:w-80">
-          <svg viewBox="0 0 20 20" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel-400" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <circle cx="9" cy="9" r="5.5" />
-            <path d="m13.5 13.5 3 3" />
-          </svg>
           <Input
             aria-label="Search organizations"
             placeholder="Search name, email or ID"
-            className="bg-surface pl-9"
+            className="bg-surface"
             value={filters.search}
             onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))}
           />

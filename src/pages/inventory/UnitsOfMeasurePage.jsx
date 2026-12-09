@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { unitsOfMeasureApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import useLastValidPage from '../../hooks/useLastValidPage';
@@ -146,7 +146,7 @@ export default function UnitsOfMeasurePage() {
                 className="font-semibold text-brand-600 hover:underline"
                 onClick={() => setFormState(u)}
               >
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </button>
             )}
           </Can>
@@ -157,7 +157,7 @@ export default function UnitsOfMeasurePage() {
                 className="font-semibold text-danger-600 hover:underline"
                 onClick={() => setArchiving(u)}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             )}
           </Can>
@@ -182,7 +182,7 @@ export default function UnitsOfMeasurePage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Units of Measure</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Units of Measure</PageTitle>
           <p className="mt-1 text-steel-500">The units items are stocked and issued in.</p>
         </div>
         <Can resource="UOM" action="CREATE">

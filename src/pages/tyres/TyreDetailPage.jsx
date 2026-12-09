@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Button, Card, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Spinner, Table, StackedCell, BackLink, PageTitle, ActionLabel, SummaryTiles, SummaryTile } from '../../components/ui';
 import Can from '../../components/Can';
 import { ACTIONS, TyreActionForm, TyreStatusBadge, TyreWhere, actionsFor } from '../../components/tyres/TyreForms';
-import { EVENT_LABELS, assetTyresPath, formatCurrency, formatNumber, formatRunTotals, formatWhen, meterUnit } from '../../config/tyres';
-import { breakable } from '../../utils/amount';
+import { EVENT_LABELS, assetTyresPath, formatCurrency, formatDateOnly, formatNumber, formatRunTotals, formatTime, meterUnit } from '../../config/tyres';
 
 function Tile({ label, value, hint }) {
-  return (
-    <div className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5">
-      <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-      <dd className="mt-0.5 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
-      {hint && <dd className="text-xs text-steel-500">{hint}</dd>}
-    </div>
-  );
+  return <SummaryTile label={label} value={value} detail={hint} />;
 }
 
 function eventDetails(e) {
@@ -57,7 +50,7 @@ export default function TyreDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{error}</Alert>
         <Link to="/tyres/stores" className="font-semibold text-brand-600 hover:underline">
-          Back to Tyre Stores
+          <ActionLabel>Back to Tyre Stores</ActionLabel>
         </Link>
       </div>
     );
@@ -66,9 +59,9 @@ export default function TyreDetailPage() {
 
   const perUnit = [tyre.costPerKm != null ? `${formatCurrency(tyre.costPerKm)} / KM` : null, tyre.costPerHour != null ? `${formatCurrency(tyre.costPerHour)} / hr` : null].filter(Boolean).join(' · ');
   const columns = [
-    { key: 'date', label: 'Date & time', render: (e) => <span className="whitespace-nowrap">{formatWhen(e.eventDate, e.eventTime)}</span> },
-    { key: 'event', label: 'What happened', render: (e) => <span className="font-semibold text-steel-900">{EVENT_LABELS[e.eventType] ?? e.eventType}</span> },
-    { key: 'details', label: 'Details', render: (e) => <span className="text-steel-700">{eventDetails(e)}</span> },
+    { key: 'date', label: 'Date & time', render: (e) => <StackedCell primary={formatDateOnly(e.eventDate)} secondary={e.eventTime ? formatTime(e.eventTime) : null} /> },
+    { key: 'event', label: 'What happened', wrap: 'wide', render: (e) => <span className="font-semibold text-steel-900">{EVENT_LABELS[e.eventType] ?? e.eventType}</span> },
+    { key: 'details', label: 'Details', wrap: 'wide', render: (e) => <span className="text-steel-700">{eventDetails(e)}</span> },
     { key: 'amount', label: 'Amount', align: 'right', render: (e) => <span className="tabular-nums">{e.amount ? formatCurrency(e.amount) : '—'}</span> },
     { key: 'by', label: 'By', render: (e) => <span className="text-xs text-steel-500">{e.createdByName ?? '—'}</span> },
   ];
@@ -78,9 +71,9 @@ export default function TyreDetailPage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/tyres/stores" label="Tyre Stores" />
-          <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">
+          <PageTitle className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">
             {tyre.tyreCode} <TyreStatusBadge status={tyre.status} />
-          </h1>
+          </PageTitle>
           <p className="mt-0.5 text-steel-500">
             {tyre.tyreTypeLabel} · {tyre.tyreSize}
             {tyre.serialNumber ? ` · SN ${tyre.serialNumber}` : ''}
@@ -107,19 +100,19 @@ export default function TyreDetailPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <SummaryTiles>
         <Tile label="Purchase cost" value={formatCurrency(tyre.purchaseCost)} hint={tyre.purchaseId ? 'Incl. GST' : 'Spare tyre — no purchase cost'} />
         <Tile label="Punctures & remould" value={formatCurrency(tyre.repairCost)} />
         <Tile label="Total cost" value={formatCurrency(tyre.totalCost)} hint={perUnit || null} />
         <Tile label="Total run" value={formatRunTotals(tyre)} />
-      </dl>
+      </SummaryTiles>
 
       <Card title="Now" className="mb-4">
         <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
           <TyreWhere tyre={tyre} />
           {tyre.purchaseId && (
             <Link to={`/tyres/purchases/${tyre.purchaseId}`} className="font-semibold text-brand-600 hover:underline">
-              View purchase
+              <ActionLabel>View purchase</ActionLabel>
             </Link>
           )}
         </div>

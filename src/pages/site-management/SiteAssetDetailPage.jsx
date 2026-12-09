@@ -4,6 +4,8 @@ import { vehiclesApi, machineryApi, siteAssignmentsApi } from '../../api/client'
 import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner } from '../../components/ui';
 import Can from '../../components/Can';
 import { machineryLabel } from '../../config/fuel';
+import { ArrowRight } from 'lucide-react';
+import { ActionLabel } from '../../components/ui/icons';
 
 function Detail({ label, children }) {
   return (
@@ -187,7 +189,7 @@ export default function SiteAssetDetailPage({ asset, sites, currentSiteId, onTra
           </Detail>
         </dl>
         <Link to={detailPath} className="mt-4 inline-block text-sm font-semibold text-brand-600 hover:underline">
-          Open full asset page →
+          <ActionLabel icon={ArrowRight} end>Open full asset page</ActionLabel>
         </Link>
       </Card>
 

@@ -3,6 +3,7 @@ import { usersApi } from '../../api/client';
 import { roleLabel } from '../../config/permissions';
 import { Alert, Button, Modal, Spinner } from '../ui';
 import AccessMatrix from './AccessMatrix';
+import { RotateCcw } from 'lucide-react';
 
 const allKeys = (modules) => modules.flatMap((m) => m.resources.flatMap((r) => r.actions.map((a) => `${r.resource}:${a.action}`)));
 const toChange = (key, allowed) => {
@@ -70,6 +71,7 @@ export default function MemberAccessDialog({ member, onClose, onSaved }) {
             variant="ghost"
             onClick={() => save(allKeys(data.modules).map((key) => toChange(key, null)))}
             disabled={!data || saving || exceptions === 0}
+            icon={RotateCcw}
           >
             Match role
           </Button>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { stockTransfersApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency, formatDateOnly, todayDateOnly } from '../../config/fuel';
+import { BatchCostButtonCell } from '../../components/BatchCost';
 
 function Detail({ label, children }) {
   return (
@@ -89,7 +90,7 @@ export default function StockTransferDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
         <Link to="/inventory/movements" state={{ type: 'TRANSFER' }} className="font-semibold text-brand-600 hover:underline">
-          Back to stock transfers
+          <ActionLabel>Back to stock transfers</ActionLabel>
         </Link>
       </div>
     );
@@ -105,10 +106,15 @@ export default function StockTransferDetailPage() {
   const canCancelHere = user?.role === 'admin' || ownSites.includes(Number(transfer.fromSiteId));
 
   const columns = [
-    { key: 'itemId', label: 'Item', render: (row) => row.itemName ?? '—' },
+    { key: 'itemId', label: 'Item', wrap: true, render: (row) => row.itemName ?? '—' },
     { key: 'quantity', label: 'Quantity', align: 'right', render: (row) => row.quantity.toLocaleString('en-IN', { maximumFractionDigits: 3 }) },
-    { key: 'unitCost', label: 'Unit cost (incl. GST)', align: 'right', render: (row) => formatCurrency(row.unitCost) },
+    { key: 'unitCost', label: 'Unit cost (incl. GST)', align: 'right', render: (row) => ((row.batches ?? []).length > 1 ? <span className="text-xs text-steel-500">Batch-wise →</span> : formatCurrency(row.unitCost)) },
     { key: 'totalCost', label: 'Value', align: 'right', render: (row) => formatCurrency(row.totalCost) },
+    {
+      key: 'batches',
+      label: 'Purchase batch',
+      render: (row) => <BatchCostButtonCell batches={row.batches} title={`${transfer.transferNumber} — ${row.itemName ?? ''}`} purchasePath={(b) => `/inventory/purchases/${b.purchaseId}`} />,
+    },
   ];
 
   return (
@@ -116,7 +122,7 @@ export default function StockTransferDetailPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/inventory/movements" state={{ type: 'TRANSFER' }} label="All stock transfers" />
-          <h1 className="mt-1 text-xl font-semibold text-steel-900">{transfer.transferNumber}</h1>
+          <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{transfer.transferNumber}</PageTitle>
           <div className="mt-1">
             <StatusBadge status={transfer.status} />
           </div>

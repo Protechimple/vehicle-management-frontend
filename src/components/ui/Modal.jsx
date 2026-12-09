@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 
 export default function Modal({ open, onClose, title, description, children, footer, wide = false }) {
   const dialogRef = useRef(null);
@@ -49,9 +50,7 @@ export default function Modal({ open, onClose, title, description, children, foo
           title="Close"
           className="-mt-1 -mr-2 shrink-0 rounded p-1.5 text-steel-500 transition-colors hover:bg-steel-100 hover:text-steel-900"
         >
-          <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <path d="M5 5l10 10M15 5 5 15" />
-          </svg>
+          <X aria-hidden="true" className="size-5" />
         </button>
       </div>
 

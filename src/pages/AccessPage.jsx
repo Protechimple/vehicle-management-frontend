@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { accessApi } from '../api/client';
 import AccessMatrix from '../components/access/AccessMatrix';
-import { Alert, Button, Spinner, Tabs } from '../components/ui';
+import { Alert, Button, Spinner, Tabs, PageTitle } from '../components/ui';
 
 const ROLE_HINTS = {
   site_manager: 'Runs one or more sites. Sees every site they are given, and the people who report to them.',
@@ -97,7 +97,7 @@ export default function AccessPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-4">
-        <h1 className="text-xl font-semibold text-steel-900">Roles &amp; access</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Roles &amp; access</PageTitle>
         <p className="mt-1 text-steel-500">
           Choose which modules each role sees and what it may do there. A switched-off module disappears from their menu and
           the server refuses it too. You can still give one person an exception from Organization users.

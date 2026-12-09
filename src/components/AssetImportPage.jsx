@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Badge, Button, Card, Spinner } from './ui';
+import { Alert, Badge, Button, Card, Spinner, PageTitle } from './ui';
+import { ArrowLeft, CircleCheck } from 'lucide-react';
+import { ActionLabel } from './ui/icons';
 
 // The three-step Excel import (download template → upload sheet → review and import) shared by vehicles and machinery.
 //
@@ -27,8 +29,8 @@ function Step({ number, title, children }) {
 function PreviewTable({ rows, columns }) {
   return (
     <div className="overflow-x-auto rounded border border-steel-200">
-      <table className="min-w-full text-sm">
-        <thead className="bg-steel-50 text-left text-xs font-semibold tracking-wide text-steel-500 uppercase">
+      <table className="min-w-full text-[0.8125rem] leading-5">
+        <thead className="bg-steel-50 text-left text-[0.6875rem] leading-4 font-semibold tracking-wide text-steel-500 uppercase">
           <tr>
             <th className="px-3 py-2">Row</th>
             {columns.map((column) => (
@@ -61,7 +63,10 @@ function PreviewTable({ rows, columns }) {
                       ))}
                     </ul>
                   ) : (
-                    <span className="font-semibold text-success-600">✓ Ready</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-success-600">
+                      <CircleCheck aria-hidden="true" className="size-3.5" />
+                      Ready
+                    </span>
                   )}
                 </td>
               </tr>
@@ -138,9 +143,9 @@ export default function AssetImportPage({ api, noun, title, intro, templateHint,
     <div className="mx-auto max-w-5xl">
       <div className="mb-5">
         <Link to={backLink.to} className="text-sm font-semibold text-brand-600 hover:underline">
-          ← {backLink.label}
+          <ActionLabel icon={ArrowLeft}>{backLink.label}</ActionLabel>
         </Link>
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">{title}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{title}</PageTitle>
         <p className="mt-1 text-steel-500">{intro}</p>
       </div>
 

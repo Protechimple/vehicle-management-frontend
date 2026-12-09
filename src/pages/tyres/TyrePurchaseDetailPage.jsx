@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Spinner, Table, BackLink, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import { STATUS_BY_VALUE, formatCurrency, formatNumber, formatWhen } from '../../config/tyres';
@@ -63,7 +63,7 @@ export default function TyrePurchaseDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{error}</Alert>
         <Link to="/tyres/purchases" className="font-semibold text-brand-600 hover:underline">
-          Back to tyre purchases
+          <ActionLabel>Back to tyre purchases</ActionLabel>
         </Link>
       </div>
     );
@@ -95,7 +95,7 @@ export default function TyrePurchaseDetailPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/tyres/purchases" label="Tyre purchases" />
-          <h1 className="mt-1 text-xl font-semibold text-steel-900">{purchase.purchaseNumber}</h1>
+          <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{purchase.purchaseNumber}</PageTitle>
           <div className="mt-2">
             <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Added to New Tyre Store' : 'Cancelled'}</Badge>
           </div>

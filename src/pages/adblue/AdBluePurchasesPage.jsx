@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adblueApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -95,8 +95,8 @@ export default function AdBluePurchasesPage() {
 
   const columns = [
     { key: 'purchaseDate', label: 'Purchase date', sortable: true, render: (r) => formatDateOnly(r.purchaseDate) },
-    { key: 'supplierName', label: 'Supplier', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
-    { key: 'siteId', label: 'Site', render: (r) => siteNames[r.siteId] ?? '—' },
+    { key: 'supplierName', label: 'Supplier', wrap: true, render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
+    { key: 'siteId', label: 'Site', wrap: true, render: (r) => siteNames[r.siteId] ?? '—' },
     { key: 'quantity', label: 'Litres', sortable: true, render: (r) => <span className="tabular-nums">{formatLitres(r.quantity)}</span> },
     { key: 'ratePerLitre', label: 'Rate / L', render: (r) => <span className="tabular-nums">{formatCurrency(r.ratePerLitre)}</span> },
     { key: 'totalCost', label: 'Total cost', sortable: true, render: (r) => <span className="font-semibold tabular-nums">{formatCurrency(r.totalCost)}</span> },
@@ -107,10 +107,10 @@ export default function AdBluePurchasesPage() {
         r.status === 'archived' ? (
           <Badge tone="neutral">Deleted</Badge>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Can resource="ADBLUE" action="UPDATE">
               <Link to={`/adblue/purchases/${r.id}/edit`} className="font-semibold text-brand-600 hover:underline">
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </Link>
             </Can>
             <Can resource="ADBLUE" action="DELETE">
@@ -122,7 +122,7 @@ export default function AdBluePurchasesPage() {
                   setDeleteTarget(r);
                 }}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             </Can>
           </div>
@@ -171,7 +171,7 @@ export default function AdBluePurchasesPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">AdBlue Purchases</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">AdBlue Purchases</PageTitle>
           <p className="mt-1 text-steel-500">AdBlue bought from suppliers and stored at a site.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

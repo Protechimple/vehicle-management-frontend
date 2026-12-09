@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { assetIssuesApi, issueReversalsApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import useSiteNames from '../../hooks/useSiteNames';
 import { assetIdentity, assetTypeLabel } from '../../config/assetDetails';
+import { BatchCostButtonCell, batchLabel } from '../../components/BatchCost';
 
 function Detail({ label, children }) {
   return (
@@ -127,7 +128,7 @@ export default function AssetIssueDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
         <Link to="/inventory/movements" state={{ type: "ISSUE" }} className="font-semibold text-brand-600 hover:underline">
-          Back to asset issues
+          <ActionLabel>Back to asset issues</ActionLabel>
         </Link>
       </div>
     );
@@ -138,10 +139,16 @@ export default function AssetIssueDetailPage() {
   const assetName = assetIdentity(issue.assetType, issue.asset);
 
   const itemColumns = [
-    { key: 'itemId', label: 'Item', render: (row) => row.itemName ?? '—' },
+    { key: 'itemId', label: 'Item', wrap: true, render: (row) => row.itemName ?? '—' },
     { key: 'issuedQuantity', label: 'Issued', render: (row) => row.issuedQuantity.toLocaleString() },
     { key: 'reversedQuantity', label: 'Reversed', render: (row) => row.reversedQuantity.toLocaleString() },
-    { key: 'unitCost', label: 'Unit cost (incl. tax)', render: (row) => row.unitCost.toLocaleString() },
+    // Stock from more than one purchase batch has no single rate: each batch's own rate is shown under Purchase batch.
+    { key: 'unitCost', label: 'Unit cost (incl. tax)', render: (row) => ((row.batches ?? []).length > 1 ? <span className="text-xs text-steel-500">Batch-wise →</span> : row.unitCost.toLocaleString()) },
+    {
+      key: 'batches',
+      label: 'Purchase batch',
+      render: (row) => <BatchCostButtonCell batches={row.batches} title={`${issue.issueNumber} — ${row.itemName ?? ''}`} purchasePath={(b) => `/inventory/purchases/${b.purchaseId}`} />,
+    },
     {
       key: 'actions',
       label: '',
@@ -153,7 +160,7 @@ export default function AssetIssueDetailPage() {
               className="font-semibold text-brand-600 hover:underline"
               onClick={() => setReversingLine({ ...row, assetIssueId: issue.id })}
             >
-              Reverse
+              <ActionLabel>Reverse</ActionLabel>
             </button>
           </Can>
         ) : null,
@@ -164,7 +171,7 @@ export default function AssetIssueDetailPage() {
     <div className="mx-auto max-w-4xl">
       <div className="mb-5">
         <BackLink to="/inventory/movements" state={{ type: "ISSUE" }} label="All asset issues" />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">{issue.issueNumber}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{issue.issueNumber}</PageTitle>
         <div className="mt-1">
           <StatusBadge status={issue.status} />
         </div>
@@ -202,7 +209,14 @@ export default function AssetIssueDetailPage() {
                 {reversal.reason && <p className="mt-0.5 text-sm text-steel-600">{reversal.reason}</p>}
                 <ul className="mt-1 text-sm text-steel-500">
                   {reversal.items.map((line) => (
-                    <li key={line.id}>{line.reversedQuantity.toLocaleString()} reversed</li>
+                    <li key={line.id}>
+                      {line.reversedQuantity.toLocaleString()} reversed
+                      {(line.batches ?? []).length > 0 && (
+                        <span className="text-xs">
+                          {' '}— back into {line.batches.map((b) => `${batchLabel(b)} (${Number(b.quantity).toLocaleString('en-IN')} × ${Number(b.unitCost).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 4 })})`).join(', ')}
+                        </span>
+                      )}
+                    </li>
                   ))}
                 </ul>
               </div>

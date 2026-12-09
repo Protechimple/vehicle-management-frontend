@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adblueApi } from '../../api/client';
-import { Alert, Button, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Select, Spinner, Table, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import Can from '../../components/Can';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, formatLitres } from '../../config/fuel';
-import { breakable } from '../../utils/amount';
 
 function Summary({ totals }) {
   const items = [
@@ -17,20 +16,16 @@ function Summary({ totals }) {
   ];
 
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
+    <SummaryTiles>
       {items.map(([label, value, detail]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
-          <dd className="mt-0.5 text-xs text-steel-500 tabular-nums">{breakable(detail)}</dd>
-        </div>
+        <SummaryTile key={label} label={label} value={value} detail={detail} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
 
 const columns = [
-  { key: 'siteName', label: 'Site', render: (r) => r.siteName ?? '—' },
+  { key: 'siteName', label: 'Site', wrap: true, render: (r) => r.siteName ?? '—' },
   { key: 'purchased', label: 'Purchased', render: (r) => <span className="tabular-nums">{formatLitres(r.purchased.quantity)}</span> },
   { key: 'consumed', label: 'Consumed', render: (r) => <span className="tabular-nums">{formatLitres(r.consumed.quantity)}</span> },
   {
@@ -69,7 +64,7 @@ export default function AdBlueOverviewPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">AdBlue Overview</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">AdBlue Overview</PageTitle>
           <p className="mt-1 text-steel-500">{role === 'admin' ? 'AdBlue purchased, consumed and remaining at every site.' : picksSite ? 'AdBlue purchased, consumed and remaining at your sites.' : 'AdBlue purchased, consumed and remaining at your site.'}</p>
         </div>
         <Can resource="ADBLUE" action="CREATE">

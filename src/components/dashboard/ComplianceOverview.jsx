@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { complianceApi } from '../../api/client';
 import { DOC_TYPE_LABELS } from '../../config/compliance';
 import DashboardCard from './DashboardCard';
+import { Check } from 'lucide-react';
+import { ROUTE_ICONS } from '../ui/icons';
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -70,15 +72,7 @@ function StatusBar({ counts, statuses }) {
 }
 
 function CheckIcon({ className }) {
-  return (
-    <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
+  return <Check aria-hidden="true" className={className} />;
 }
 
 function IssueCounts({ counts }) {
@@ -109,7 +103,7 @@ export function DocTypeTable({ data, siteId, className = '' }) {
   const statuses = useMemo(() => statusesFor(data.warningDays ?? 15), [data.warningDays]);
 
   return (
-    <DashboardCard flush title="By document type" aside="Click a row to open documents" className={`@container ${className}`}>
+    <DashboardCard flush title="By document type" icon={ROUTE_ICONS['/compliance']} aside="Click a row to open documents" className={`@container ${className}`}>
       {/* Scrolls sideways inside the card if it still can't fit (folded phones, phones held sideways). */}
       <div className="scroll-shadow-x relative overflow-x-auto">
         <table className="w-full text-left text-[13px]">

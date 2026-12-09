@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import DashboardCard from './DashboardCard';
 import { periodHeading } from './period';
 import { breakable } from '../../utils/amount';
+import { SECTION_ICONS } from '../ui/icons';
 
 // Dashboard sections for Tyres, AdBlue and Centring. Every card has the same shape: the Dashboard's period as a row of boxes
 // with the key figure of each kind of entry, then "In store now" as a two-column list of what is held.
@@ -107,7 +108,7 @@ export function TyreCard({ data, className = '' }) {
   const { counts, scrapped, inPeriod } = data;
   const stores = (status) => ({ to: '/tyres/stores', state: { status } });
   return (
-    <DashboardCard title="Tyres" className={className} aside={<ViewLink to="/tyres/stores">Tyre stores</ViewLink>}>
+    <DashboardCard title="Tyres" icon={SECTION_ICONS.Tyres} className={className} aside={<ViewLink to="/tyres/stores">Tyre stores</ViewLink>}>
       <MonthBoxes
         range={data.range}
         boxes={[
@@ -141,7 +142,7 @@ export function TyreCard({ data, className = '' }) {
 export function AdBlueCard({ data, className = '' }) {
   const { stock, inPeriod } = data;
   return (
-    <DashboardCard title="AdBlue" className={className} aside={<ViewLink to="/adblue/overview">Overview</ViewLink>}>
+    <DashboardCard title="AdBlue" icon={SECTION_ICONS.AdBlue} className={className} aside={<ViewLink to="/adblue/overview">Overview</ViewLink>}>
       <MonthBoxes
         range={data.range}
         boxes={[
@@ -179,6 +180,7 @@ export function CentringCard({ data, className = '' }) {
   return (
     <DashboardCard
       title="Centring"
+      icon={SECTION_ICONS['Centring Inventory']}
       className={className}
       aside={<ViewLink to={withCost ? '/centring/reports' : '/centring/movements'}>{withCost ? 'Reports' : 'Movements'}</ViewLink>}
     >

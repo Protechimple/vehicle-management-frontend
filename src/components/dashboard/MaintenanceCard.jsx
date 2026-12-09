@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dashboardApi } from '../../api/client';
 import DashboardCard from './DashboardCard';
+import { ActionLabel } from '../ui';
+import { SECTION_ICONS } from '../ui/icons';
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -60,10 +62,11 @@ export default function MaintenanceCard({ data, className = '' }) {
   return (
     <DashboardCard
       title="Maintenance"
+      icon={SECTION_ICONS.Maintenance}
       className={className}
       aside={
         <Link to="/maintenance/history" className="font-semibold text-brand-600 hover:underline">
-          History
+          <ActionLabel>History</ActionLabel>
         </Link>
       }
     >

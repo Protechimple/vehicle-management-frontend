@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { platformApi } from '../../api/platformClient';
-import { Alert, Button, Card, Modal, Pagination, Spinner, Tabs, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Modal, Pagination, Spinner, Tabs, BackLink, PageTitle } from '../../components/ui';
 import ActivityFeed from './ActivityFeed';
 import TemporaryPasswordField, { MIN_PASSWORD_LENGTH } from './TemporaryPasswordField';
 import {
@@ -231,7 +231,7 @@ export default function TenantDetailPage() {
             <Initials name={tenant.organizationName} size="lg" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-steel-900">{tenant.organizationName}</h1>
+                <PageTitle className="text-2xl font-semibold tracking-tight text-steel-900">{tenant.organizationName}</PageTitle>
                 <TenantStatusBadge status={tenant.status} />
               </div>
               <p className="mt-1 text-sm text-steel-500">

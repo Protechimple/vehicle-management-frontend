@@ -1,21 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { maintenanceApi } from '../../api/client';
-import { Alert, Button, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Spinner, Table, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import Can from '../../components/Can';
 import MaintenanceDialogs from '../../components/maintenance/MaintenanceDialogs';
-import { AssetCell, DowntimeCell, RowActions, StageBadge } from '../../components/maintenance/MaintenanceCells';
+import { AssetCell, DateTimeCell, DowntimeCell, RowActions, StageBadge } from '../../components/maintenance/MaintenanceCells';
 import useNow from '../../hooks/useNow';
 import useSiteNames from '../../hooks/useSiteNames';
-import { elapsedMinutes, formatDateTime, formatDuration } from '../../config/maintenance';
+import { elapsedMinutes, formatDuration } from '../../config/maintenance';
 
 function Stat({ label, value, tone = 'text-steel-900' }) {
-  return (
-    <div className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
-      <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</p>
-      <p className={`mt-1 text-xl font-semibold tabular-nums ${tone}`}>{value}</p>
-    </div>
-  );
+  return <SummaryTile label={label} value={value} tone={tone} />;
 }
 
 export default function BreakdownMaintenancePage() {
@@ -50,9 +45,9 @@ export default function BreakdownMaintenancePage() {
   const longest = (rows ?? []).reduce((max, r) => Math.max(max, elapsedMinutes(r.reportedAt, now)), 0);
 
   const columns = [
-    { key: 'asset', label: 'Asset', render: (r) => <AssetCell record={r} /> },
-    { key: 'siteId', label: 'Site', render: (r) => siteNames[r.siteId] ?? '—' },
-    { key: 'reportedAt', label: 'Reported', render: (r) => formatDateTime(r.reportedAt) },
+    { key: 'asset', label: 'Asset', wrap: 'wide', render: (r) => <AssetCell record={r} /> },
+    { key: 'siteId', label: 'Site', wrap: true, render: (r) => siteNames[r.siteId] ?? '—' },
+    { key: 'reportedAt', label: 'Reported', render: (r) => <DateTimeCell value={r.reportedAt} /> },
     { key: 'stage', label: 'Stage', render: (r) => <StageBadge stage={r.stage} /> },
     { key: 'description', label: 'Problem', wrap: true, render: (r) => <span className="line-clamp-2 max-w-xs">{r.description}</span> },
     { key: 'performedBy', label: 'Performed by', render: (r) => r.performedBy ?? '—' },
@@ -64,7 +59,7 @@ export default function BreakdownMaintenancePage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Breakdown Maintenance</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Breakdown Maintenance</PageTitle>
           <p className="mt-1 text-steel-500">
             Assets that are broken down right now. Downtime counts from when the breakdown was reported until it is resolved.
           </p>
@@ -78,11 +73,11 @@ export default function BreakdownMaintenancePage() {
       <Alert tone="error">{error}</Alert>
 
       {rows && (
-        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+        <SummaryTiles>
           <Stat label="Active breakdowns" value={rows.length} tone={rows.length ? 'text-danger-600' : 'text-steel-900'} />
           <Stat label="Combined downtime so far" value={rows.length ? formatDuration(totalDowntime) : '—'} />
           <Stat label="Longest current breakdown" value={rows.length ? formatDuration(longest) : '—'} />
-        </div>
+        </SummaryTiles>
       )}
 
       <div className="rounded border border-steel-200 bg-surface">

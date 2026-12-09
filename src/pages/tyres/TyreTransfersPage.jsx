@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Button, Pagination, Spinner, Table } from '../../components/ui';
+import { Alert, Button, Pagination, Spinner, Table, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import { formatStamp, formatWhen } from '../../config/tyres';
 
@@ -57,6 +57,7 @@ export default function TyreTransfersPage() {
     {
       key: 'route',
       label: 'From → To',
+      wrap: true,
       render: (t) => (
         <span>
           {t.fromSiteName} <span className="text-steel-400">→</span> <span className="font-semibold">{t.toSiteName}</span>
@@ -76,6 +77,7 @@ export default function TyreTransfersPage() {
     {
       key: 'by',
       label: 'By',
+      wrap: 'wide',
       render: (t) => (
         <div className="flex flex-col text-xs text-steel-500">
           <span>{t.createdByName ?? '—'}</span>
@@ -89,12 +91,12 @@ export default function TyreTransfersPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Tyre Transfers</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Tyre Transfers</PageTitle>
           <p className="mt-1 text-steel-500">Tyres are used only at their own site. Move tyres from one site's stores to another here.</p>
         </div>
         <Can resource="TYRE" action="TRANSFER">
           <Button as={Link} to="/tyres/transfers/new">
-            + New transfer
+            New transfer
           </Button>
         </Can>
       </div>

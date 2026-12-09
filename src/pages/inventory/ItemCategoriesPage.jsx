@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { itemCategoriesApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import useLastValidPage from '../../hooks/useLastValidPage';
@@ -147,7 +147,7 @@ export default function ItemCategoriesPage() {
   }
 
   const columns = [
-    { key: 'categoryName', label: 'Name' },
+    { key: 'categoryName', label: 'Name', wrap: true },
     { key: 'inventoryType', label: 'Inventory type', render: (c) => c.inventoryType ?? '—' },
     { key: 'status', label: 'Status', render: (c) => <StatusBadge status={c.status} /> },
     {
@@ -162,7 +162,7 @@ export default function ItemCategoriesPage() {
                 className="font-semibold text-brand-600 hover:underline"
                 onClick={() => setFormState(c)}
               >
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </button>
             )}
           </Can>
@@ -173,7 +173,7 @@ export default function ItemCategoriesPage() {
                 className="font-semibold text-danger-600 hover:underline"
                 onClick={() => setArchiving(c)}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             )}
           </Can>
@@ -198,7 +198,7 @@ export default function ItemCategoriesPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Item Categories</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Item Categories</PageTitle>
           <p className="mt-1 text-steel-500">Groups for organizing the item catalog.</p>
         </div>
         <Can resource="ITEM_CATEGORY" action="CREATE">

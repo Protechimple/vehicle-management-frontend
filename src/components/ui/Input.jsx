@@ -1,3 +1,8 @@
+import { Lock, Mail, Phone, Search } from 'lucide-react';
+
+// Fields that show an icon inside them on their own: by type, and a search box by its "Search…" placeholder.
+const TYPE_ICONS = { email: Mail, password: Lock, tel: Phone };
+
 // Shown in an empty date/time field on iPhone/iPad, where Safari draws it as a blank box with no dd/mm/yyyy.
 const EMPTY_PICKER_HINT = {
   date: 'Select date',
@@ -6,7 +11,10 @@ const EMPTY_PICKER_HINT = {
   month: 'Select month',
 };
 
-export default function Input({ invalid = false, describedBy, className = '', ...props }) {
+// `icon` sets the icon shown inside the field, `icon={null}` none; left out, see TYPE_ICONS.
+export default function Input({ invalid = false, describedBy, icon, className = '', ...props }) {
+  const Icon =
+    icon === undefined ? (TYPE_ICONS[props.type] ?? (/^search/i.test(props.placeholder ?? '') ? Search : null)) : icon;
   const input = (
     <input
       aria-invalid={invalid || undefined}
@@ -19,11 +27,21 @@ export default function Input({ invalid = false, describedBy, className = '', ..
         invalid
           ? 'border-danger-500 focus:border-danger-500 focus:ring-danger-500/30'
           : 'border-steel-200 focus:border-brand-600 focus:ring-brand-600/25',
+        Icon ? 'pl-9' : '',
         className,
       ].join(' ')}
       {...props}
     />
   );
+
+  if (Icon) {
+    return (
+      <div className="relative w-full min-w-0">
+        <Icon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel-500" />
+        {input}
+      </div>
+    );
+  }
 
   const pickerHint = EMPTY_PICKER_HINT[props.type];
   if (!pickerHint) return input;

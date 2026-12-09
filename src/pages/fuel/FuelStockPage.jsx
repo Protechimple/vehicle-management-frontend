@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { siteFuelStockApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, DateTimeCell, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { ENTRY_TYPE, STORABLE_FUEL_TYPES, formatCurrency, formatDateOnly, formatLitres, todayDateOnly } from '../../config/fuel';
@@ -141,7 +141,7 @@ function StockTab({ picksSite, siteNames }) {
   }, [filters, reload]);
 
   const columns = [
-    { key: 'siteName', label: 'Site' },
+    { key: 'siteName', label: 'Site', wrap: true },
     { key: 'fuelType', label: 'Fuel' },
     {
       key: 'quantityOnHand',
@@ -167,7 +167,7 @@ function StockTab({ picksSite, siteNames }) {
     {
       key: 'lastMovementAt',
       label: 'Last movement',
-      render: (r) => (r.lastMovementAt ? new Date(r.lastMovementAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'),
+      render: (r) => <DateTimeCell value={r.lastMovementAt} />,
     },
     ...(canAdjust
       ? [
@@ -245,7 +245,7 @@ function MovementsTab({ picksSite, siteNames }) {
 
   const columns = [
     { key: 'entryDate', label: 'Date', render: (e) => formatDateOnly(e.entryDate) },
-    { key: 'siteName', label: 'Site' },
+    { key: 'siteName', label: 'Site', wrap: true },
     { key: 'fuelType', label: 'Fuel' },
     { key: 'entryType', label: 'Type', render: (e) => <Badge tone={ENTRY_TYPE[e.entryType]?.tone}>{ENTRY_TYPE[e.entryType]?.label ?? e.entryType}</Badge> },
     { key: 'referenceLabel', label: 'Reference', render: (e) => e.referenceLabel ?? '—' },
@@ -308,7 +308,7 @@ export default function FuelStockPage() {
     <div>
       <div className="mb-5">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Fuel Stock</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Fuel Stock</PageTitle>
           <p className="mt-1 text-steel-500">
             {role === 'admin' ? 'Fuel on hand at every site, and every movement in and out.' : picksSite ? 'Fuel on hand at your sites, and every movement in and out.' : 'Fuel on hand at your site, and every movement in and out.'}
           </p>

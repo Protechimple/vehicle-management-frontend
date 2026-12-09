@@ -3,6 +3,8 @@ import { batteriesApi, listAll, machineryApi, vehiclesApi } from '../../api/clie
 import { Alert, Badge, Button, Field, Input, Modal, Select } from '../ui';
 import { OUTCOME_OPTIONS, STATUS_BY_VALUE, batteryName, formatDateOnly, formatNumber, readingUnit, todayDateOnly } from '../../config/batteries';
 import { machineryLabel } from '../../config/fuel';
+import { Plus } from 'lucide-react';
+import { ActionLabel } from '../ui/icons';
 
 const textareaClasses =
   'w-full rounded border border-steel-200 px-3 py-2 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-600/25 focus:outline-none';
@@ -103,7 +105,7 @@ function MoreDetails({ children, startOpen = false }) {
   if (!open) {
     return (
       <button type="button" className="mb-3 text-sm font-semibold text-brand-600 hover:underline" onClick={() => setOpen(true)}>
-        + More details (optional)
+        <ActionLabel icon={Plus}>More details (optional)</ActionLabel>
       </button>
     );
   }

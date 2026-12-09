@@ -109,10 +109,10 @@ function PhotoViewer({ assetType, assetId, photos, index, onIndexChange, onClose
           {!confirmingDelete && (
             <>
               <Button variant="secondary" disabled={index === 0} onClick={() => onIndexChange(index - 1)}>
-                ← Previous
+                Previous
               </Button>
               <Button variant="secondary" disabled={index === photos.length - 1} onClick={() => onIndexChange(index + 1)}>
-                Next →
+                Next
               </Button>
             </>
           )}

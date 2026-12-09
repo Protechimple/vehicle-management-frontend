@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { stockTransfersApi, itemsApi, sitesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, PageTitle, ActionLabel } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useItemIdsInStock from '../../hooks/useItemIdsInStock';
 import { todayDateOnly } from '../../config/fuel';
@@ -89,7 +89,7 @@ export default function StockTransferFormPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">New stock transfer</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">New stock transfer</PageTitle>
         <p className="mt-1 text-steel-500">
           The stock leaves the source site as soon as you save, and is in transit until the destination site receives it.
         </p>
@@ -197,7 +197,7 @@ export default function StockTransferFormPage() {
 
                     {lines.length > 1 && (
                       <button type="button" className="mt-1 text-sm font-semibold text-danger-600 hover:underline" onClick={() => removeLine(index)}>
-                        Remove this item
+                        <ActionLabel>Remove this item</ActionLabel>
                       </button>
                     )}
                   </div>

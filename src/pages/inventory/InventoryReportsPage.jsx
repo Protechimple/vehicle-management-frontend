@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { inventoryReportsApi } from '../../api/client';
-import { Alert, Select, Spinner, Tabs, FilterDate } from '../../components/ui';
+import { Alert, Select, Spinner, Tabs, FilterDate, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import ReportTable from '../../components/ReportTable';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { firstOfMonthDateOnly, formatCurrency, formatDateOnly, formatNumber, todayDateOnly } from '../../config/fuel';
-import { breakable } from '../../utils/amount';
 
 const TABS = [
   { value: 'register', label: 'Stock register' },
@@ -24,15 +23,11 @@ function signedCurrency(value) {
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
+    <SummaryTiles>
       {items.map(([label, value, hint]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
-          {hint && <dd className="text-xs text-steel-500">{breakable(hint)}</dd>}
-        </div>
+        <SummaryTile key={label} label={label} value={value} detail={hint} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
 
@@ -285,7 +280,7 @@ export default function InventoryReportsPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-steel-900">Inventory Reports</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Inventory Reports</PageTitle>
         <p className="mt-1 text-steel-500">Stock value, purchase cost and parts cost for any period.</p>
       </div>
 

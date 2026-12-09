@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -15,6 +15,7 @@ import {
   vehicleText,
 } from '../../components/centring/centringCommon';
 import { formatCurrency, formatDateOnly } from '../../config/fuel';
+import { BatchCostButtonCell, batchValueText } from '../../components/BatchCost';
 
 const PAGE_SIZE = 20;
 
@@ -177,7 +178,7 @@ export default function CentringStockPage() {
   // Each row shows that site's own rate and value, and what is on its way there.
   const toRows = (list) =>
     list.flatMap((item) =>
-      item.sites.map((s) => ({ ...item, key: `${item.id}-${s.siteId}`, siteId: s.siteId, siteName: s.siteName, siteQuantity: s.quantity, siteAvailable: s.available ?? s.quantity, siteWithWorkers: s.withWorkers ?? 0, siteIncoming: s.incoming, siteRate: s.averageRate, siteValue: s.value }))
+      item.sites.map((s) => ({ ...item, key: `${item.id}-${s.siteId}`, siteId: s.siteId, siteName: s.siteName, siteQuantity: s.quantity, siteAvailable: s.available ?? s.quantity, siteWithWorkers: s.withWorkers ?? 0, siteIncoming: s.incoming, siteRate: s.averageRate, siteValue: s.value, siteBatches: s.batches ?? [] }))
     );
   const rows = toRows(data?.items ?? []);
   const anyIncoming = rows.some((r) => r.siteIncoming > 0);
@@ -223,6 +224,7 @@ export default function CentringStockPage() {
               ? [
                   { key: 'rate', label: 'Avg rate', align: 'right', width: '9%', render: (r) => formatCurrency(r.siteRate) },
                   { key: 'value', label: 'Value', align: 'right', width: '10%', render: (r) => formatCurrency(r.siteValue) },
+                  { key: 'batches', label: 'Purchase batches', render: (r) => <span className="whitespace-pre-line">{batchValueText(r.siteBatches)}</span> },
                 ]
               : []),
           ],
@@ -355,8 +357,9 @@ export default function CentringStockPage() {
             { key: 'quantity', label: 'Quantity', align: 'right', width: seesCost ? '8%' : '10%', render: signedQuantity },
             ...(seesCost
               ? [
-                  { key: 'rate', label: 'Unit cost (incl. tax)', align: 'right', width: '10%', render: rateText },
+                  { key: 'rate', label: 'Unit cost (incl. tax)', align: 'right', width: '10%', render: (t) => ((t.batches ?? []).length > 1 ? 'Batch-wise' : rateText(t)) },
                   { key: 'amount', label: 'Total cost (incl. tax)', align: 'right', width: '11%', render: signedValue },
+                  { key: 'batches', label: 'Purchase batch', render: (t) => <span className="whitespace-pre-line">{batchValueText(t.batches)}</span> },
                 ]
               : []),
             { key: 'date', label: 'Date', width: seesCost ? '11%' : '13%', render: (t) => entryDateTime(t) },
@@ -368,15 +371,16 @@ export default function CentringStockPage() {
   }
 
   const balanceColumns = [
-    { key: 'item', label: 'Item', render: (r) => <span className="font-semibold whitespace-nowrap text-steel-900">{r.itemName}</span> },
+    { key: 'item', label: 'Item', wrap: true, render: (r) => <span className="block max-w-40 min-w-24 font-semibold whitespace-normal text-steel-900">{r.itemName}</span> },
     // With the store and workers columns showing, the sub category goes under the category so the table still fits.
     ...(anyWorkers
       ? [
           {
             key: 'category',
             label: 'Category',
+            wrap: true,
             render: (r) => (
-              <div className="flex flex-col whitespace-nowrap">
+              <div className="flex max-w-40 min-w-24 flex-col whitespace-normal">
                 <span>{r.categoryName}</span>
                 <span className="text-xs text-steel-500">{r.subCategoryName}</span>
               </div>
@@ -384,10 +388,10 @@ export default function CentringStockPage() {
           },
         ]
       : [
-          { key: 'category', label: 'Category', render: (r) => <span className="whitespace-nowrap">{r.categoryName}</span> },
-          { key: 'subCategory', label: 'Sub category', render: (r) => <span className="whitespace-nowrap">{r.subCategoryName}</span> },
+          { key: 'category', label: 'Category', wrap: true, render: (r) => r.categoryName },
+          { key: 'subCategory', label: 'Sub category', wrap: true, render: (r) => r.subCategoryName },
         ]),
-    { key: 'site', label: 'Site', render: (r) => <span className="whitespace-nowrap">{r.siteName}</span> },
+    { key: 'site', label: 'Site', wrap: true, render: (r) => <span className="block max-w-36 min-w-20 whitespace-normal">{r.siteName}</span> },
     ...(anyWorkers
       ? [
           { key: 'available', label: 'In store', align: 'right', render: (r) => <span className="whitespace-nowrap tabular-nums">{formatQuantity(r.siteAvailable, r.unit)}</span> },
@@ -422,8 +426,33 @@ export default function CentringStockPage() {
       : []),
     ...(seesCost
       ? [
-          { key: 'rate', label: 'Avg rate', align: 'right', render: (r) => <span className="whitespace-nowrap text-steel-600 tabular-nums">{formatCurrency(r.siteRate)}</span> },
-          { key: 'value', label: 'Value', align: 'right', render: (r) => <span className="font-semibold whitespace-nowrap tabular-nums">{formatCurrency(r.siteValue)}</span> },
+          // The value, with the average rate under it (as Inventory's latest price has "was …" under it); the batches
+          // it is made of are next to it.
+          {
+            key: 'value',
+            label: 'Value',
+            align: 'right',
+            render: (r) => (
+              <div className="flex flex-col items-end whitespace-nowrap tabular-nums">
+                <span className="font-semibold">{formatCurrency(r.siteValue)}</span>
+                <span className="text-xs text-steel-500">avg {formatCurrency(r.siteRate)}</span>
+              </div>
+            ),
+          },
+          // What the value is made of: each purchase batch held here, at its own rate.
+          {
+            key: 'batches',
+            label: 'Bought at',
+            render: (r) => (
+              <BatchCostButtonCell
+                batches={r.siteBatches}
+                title={`${r.itemName} — ${r.siteName}`}
+                description="Purchase batches held at this site (in the store and with the workers), each at its own rate incl. GST. The oldest batch goes out first."
+                purchasePath={(b) => `/centring/movements/${b.purchaseId}`}
+                compact
+              />
+            ),
+          },
         ]
       : []),
     {
@@ -439,7 +468,7 @@ export default function CentringStockPage() {
             setParams({ tab: 'transactions' }, { replace: true });
           }}
         >
-          History
+          <ActionLabel>History</ActionLabel>
         </button>
       ),
     },
@@ -455,13 +484,13 @@ export default function CentringStockPage() {
         </Link>
       ),
     },
-    { key: 'route', label: 'From → To', render: (e) => <span className="block max-w-56 min-w-32 whitespace-normal">{`${e.fromSiteName} → ${e.siteName}`}</span> },
+    { key: 'route', label: 'From → To', wrap: true, render: (e) => <span className="block max-w-56 min-w-32 whitespace-normal">{`${e.fromSiteName} → ${e.siteName}`}</span> },
     { key: 'sent', label: 'Sent', render: (e) => <EntryDateCell entry={e} by={e.createdByName} /> },
-    { key: 'vehicle', label: 'Vehicle', render: (e) => <span className="block max-w-44 min-w-24 text-sm whitespace-normal text-steel-700">{vehicleText(e) || '—'}</span> },
+    { key: 'vehicle', label: 'Vehicle', wrap: true, render: (e) => <span className="block max-w-44 min-w-24 whitespace-normal text-steel-700">{vehicleText(e) || '—'}</span> },
     {
       key: 'items',
       label: 'Items',
-      render: (e) => <span className="block max-w-72 min-w-32 text-sm whitespace-normal">{dispatchItems(e)}</span>,
+      render: (e) => <span className="block max-w-72 min-w-32 whitespace-normal">{dispatchItems(e)}</span>,
     },
     ...(seesCost ? [{ key: 'value', label: 'Value', align: 'right', render: (e) => <span className="whitespace-nowrap tabular-nums">{formatCurrency(e.totalAmount)}</span> }] : []),
     {
@@ -471,7 +500,7 @@ export default function CentringStockPage() {
       render: (e) =>
         canReceive && coversSite(siteIds, e.toSiteId) ? (
           <Link to={`/centring/movements/${e.id}/receive`} className="text-sm font-semibold whitespace-nowrap text-brand-600 hover:underline">
-            Receive
+            <ActionLabel>Receive</ActionLabel>
           </Link>
         ) : (
           <span className="text-xs whitespace-nowrap text-steel-500">Waiting for {e.siteName}</span>
@@ -499,7 +528,7 @@ export default function CentringStockPage() {
         </div>
       ),
     },
-    { key: 'item', label: 'Item', render: (m) => <span className="block max-w-40 min-w-24 font-semibold whitespace-normal text-steel-900">{m.itemName}</span> },
+    { key: 'item', label: 'Item', wrap: true, render: (m) => <span className="block max-w-40 min-w-24 font-semibold whitespace-normal text-steel-900">{m.itemName}</span> },
     {
       key: 'counts',
       label: 'Sent / received',
@@ -515,7 +544,7 @@ export default function CentringStockPage() {
     },
     { key: 'missing', label: 'Missing', align: 'right', render: (m) => <span className="font-semibold whitespace-nowrap text-danger-600 tabular-nums">{formatQuantity(m.missingQuantity, m.unit)}</span> },
     ...(seesCost ? [{ key: 'value', label: 'Value', align: 'right', render: (m) => <span className="whitespace-nowrap tabular-nums">{formatCurrency(m.missingValue)}</span> }] : []),
-    { key: 'note', label: 'What happened', render: (m) => <span className="block max-w-40 min-w-24 text-sm whitespace-normal text-steel-700">{m.shortageNote || '—'}</span> },
+    { key: 'note', label: 'What happened', wrap: 'wide', render: (m) => <span className="block max-w-40 min-w-24 whitespace-normal text-steel-700">{m.shortageNote || '—'}</span> },
     {
       key: 'received',
       label: 'Received',
@@ -539,9 +568,9 @@ export default function CentringStockPage() {
       label: 'Type',
       render: (t) => (t.entryType === 'dispatch' ? <Badge tone={t.leg === 'out' ? 'warning' : 'success'}>{transactionLabel(t)}</Badge> : <EntryTypeBadge type={t.entryType} />),
     },
-    { key: 'item', label: 'Item', render: (t) => <span className="block max-w-52 min-w-24 font-semibold whitespace-normal text-steel-900">{t.itemName ?? '—'}</span> },
-    { key: 'site', label: 'Site', render: (t) => <span className="block max-w-40 min-w-20 whitespace-normal">{t.siteName}</span> },
-    { key: 'details', label: 'Details', render: (t) => <span className="block max-w-48 min-w-24 text-sm whitespace-normal text-steel-700">{transactionDetail(t) || '—'}</span> },
+    { key: 'item', label: 'Item', wrap: true, render: (t) => <span className="block max-w-52 min-w-24 font-semibold whitespace-normal text-steel-900">{t.itemName ?? '—'}</span> },
+    { key: 'site', label: 'Site', wrap: true, render: (t) => <span className="block max-w-40 min-w-20 whitespace-normal">{t.siteName}</span> },
+    { key: 'details', label: 'Details', wrap: 'wide', render: (t) => <span className="block max-w-48 min-w-24 whitespace-normal text-steel-700">{transactionDetail(t) || '—'}</span> },
     {
       key: 'quantity',
       label: 'Quantity',
@@ -550,8 +579,14 @@ export default function CentringStockPage() {
     },
     ...(seesCost
       ? [
-          { key: 'rate', label: 'Unit cost', align: 'right', render: (t) => <span className="whitespace-nowrap text-steel-600 tabular-nums">{rateText(t)}</span> },
+          // Material from more than one purchase batch has no single rate: each batch's own rate is shown next to it.
+          { key: 'rate', label: 'Unit cost', align: 'right', render: (t) => ((t.batches ?? []).length > 1 ? <span className="text-xs whitespace-nowrap text-steel-500">Batch-wise →</span> : <span className="whitespace-nowrap text-steel-600 tabular-nums">{t.rate == null && (t.batches ?? []).length === 1 ? formatCurrency(t.batches[0].unitCost) : rateText(t)}</span>) },
           { key: 'amount', label: 'Total cost', align: 'right', render: (t) => <span className="font-semibold whitespace-nowrap tabular-nums">{signedValue(t)}</span> },
+          {
+            key: 'batches',
+            label: 'Purchase batch',
+            render: (t) => <BatchCostButtonCell batches={t.batches} title={`${t.entryNumber} — ${t.itemName ?? ''}`} purchasePath={(b) => `/centring/movements/${b.purchaseId}`} compact />,
+          },
         ]
       : []),
     { key: 'date', label: 'Date', render: (t) => <EntryDateCell entry={t} /> },
@@ -579,11 +614,12 @@ export default function CentringStockPage() {
         </Link>
       ),
     },
-    { key: 'site', label: 'Site', render: (e) => <span className="block max-w-44 min-w-24 whitespace-normal">{e.siteName}</span> },
+    { key: 'site', label: 'Site', wrap: true, render: (e) => <span className="block max-w-44 min-w-24 whitespace-normal">{e.siteName}</span> },
     { key: 'date', label: 'Issued', render: (e) => <EntryDateCell entry={e} by={e.createdByName} /> },
     {
       key: 'work',
       label: 'Work / issued to',
+      wrap: true,
       render: (e) => (
         <div className="flex max-w-56 min-w-28 flex-col whitespace-normal">
           <span>{e.purpose}</span>
@@ -591,7 +627,7 @@ export default function CentringStockPage() {
         </div>
       ),
     },
-    { key: 'items', label: 'With workers', render: (e) => <span className="block max-w-80 min-w-32 text-sm whitespace-normal">{withWorkersText(e)}</span> },
+    { key: 'items', label: 'With workers', render: (e) => <span className="block max-w-80 min-w-32 whitespace-normal">{withWorkersText(e)}</span> },
     {
       key: 'action',
       label: '',
@@ -599,7 +635,7 @@ export default function CentringStockPage() {
       render: (e) =>
         can('CENTRING', 'RETURN') && coversSite(siteIds, e.toSiteId) ? (
           <Link to={`/centring/movements/${e.id}/return`} className="text-sm font-semibold whitespace-nowrap text-brand-600 hover:underline">
-            Return / Used
+            <ActionLabel>Return / Used</ActionLabel>
           </Link>
         ) : null,
     },
@@ -611,7 +647,7 @@ export default function CentringStockPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Centring Stock</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Centring Stock</PageTitle>
           <p className="mt-1 text-steel-500">How much of each item is at each site, what is on the way, what went missing, and every movement.{seesCost ? ' Costs include tax.' : ''}</p>
         </div>
         <PrintReportButton key={tab} buildReport={buildReport} onError={setError} />

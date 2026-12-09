@@ -1,28 +1,51 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { centringApi } from '../../api/client';
-import { Alert, Select, Spinner, Table, FilterDate } from '../../components/ui';
+import { Alert, Select, Spinner, Tabs, FilterDate, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
+import ReportTable from '../../components/ReportTable';
 import PrintReportButton from '../../components/PrintReport';
+import { useAuth } from '../../context/AuthContext';
 import { formatQuantity, useCentringSites } from '../../components/centring/centringCommon';
-import { formatCurrency, formatDateOnly } from '../../config/fuel';
-import { breakable } from '../../utils/amount';
+import { firstOfMonthDateOnly, formatCurrency, formatDateOnly, todayDateOnly } from '../../config/fuel';
 
+// Laid out like Inventory Reports: one tab per report, its totals as tiles, then its tables, each searchable and sortable.
+const TABS = [
+  { value: 'register', label: 'Stock register' },
+  { value: 'issues', label: 'Issue & return' },
+  { value: 'purchases', label: 'Purchases' },
+  { value: 'scrap', label: 'Scrap' },
+  { value: 'missing', label: 'Missing' },
+];
+
+const muted = <span className="text-steel-300">—</span>;
 const money = (value, strong = false) =>
-  value === 0 ? <span className="text-steel-400">—</span> : <span className={`whitespace-nowrap tabular-nums ${strong ? 'font-semibold text-steel-900' : ''}`}>{formatCurrency(value)}</span>;
+  value === 0 ? muted : <span className={`whitespace-nowrap tabular-nums ${strong ? 'font-semibold text-steel-900' : ''}`}>{formatCurrency(value)}</span>;
+const qty = (value, unit, strong = false) =>
+  value === 0 ? muted : <span className={`whitespace-nowrap tabular-nums ${strong ? 'font-semibold text-steel-900' : ''}`}>{formatQuantity(value, unit)}</span>;
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-5">
+    <SummaryTiles>
       {items.map(([label, value, detail]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
-          <dd className="mt-0.5 text-xs text-steel-500">{breakable(detail)}</dd>
-        </div>
+        <SummaryTile key={label} label={label} value={value} detail={detail} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
+
+function Note({ children }) {
+  return <p className="mt-2 text-xs text-steel-500">{children}</p>;
+}
+
+// Quantities of items counted in different units are added up per unit, e.g. "20 Nos + 5 Sqm".
+function totalByUnit(rows, key) {
+  const totals = new Map();
+  for (const r of rows) if (r[key]) totals.set(r.unit, (totals.get(r.unit) ?? 0) + Number(r[key]));
+  if (!totals.size) return '0';
+  return [...totals].map(([unit, total]) => formatQuantity(Math.round(total * 1000) / 1000, unit)).join(' + ');
+}
+
+const centringRowKey = (noun, field) => (r) => `${noun}-${r[field]}`;
 
 const SITE_FIELDS = [
   ['openingValue', 'Opening value'],
@@ -35,14 +58,227 @@ const SITE_FIELDS = [
   ['closingValue', 'Closing value'],
 ];
 
+function RegisterReport({ data, filters }) {
+  const t = data.totals;
+  const columns = [
+    { key: 'site', label: 'Site', sortable: true, wrap: true, sortValue: (r) => r.siteName ?? '', render: (r) => <span className="font-semibold text-steel-900">{r.siteName}</span> },
+    ...SITE_FIELDS.map(([key, label]) => ({ key, label, sortable: true, align: 'right', sortValue: (r) => r[key], render: (r) => money(r[key], key === 'closingValue') })),
+  ];
+  return (
+    <>
+      <Summary
+        items={[
+          ['Opening stock value', formatCurrency(t.openingValue), filters.dateFrom ? `At start of ${formatDateOnly(filters.dateFrom)}` : 'Before the first record'],
+          ['Purchased', formatCurrency(t.purchased), 'Bought into the sites'],
+          ['Used at work', formatCurrency(t.consumed), 'Used up on the job'],
+          ['Closing stock value', formatCurrency(t.closingValue), filters.dateTo ? `At end of ${formatDateOnly(filters.dateTo)}` : 'All records to date'],
+        ]}
+      />
+      <ReportTable
+        title="Stock by site"
+        noun="site"
+        getRowKey={centringRowKey('site', 'siteId')}
+        rows={data.sites}
+        columns={columns}
+        searchText={(r) => r.siteName ?? ''}
+        defaultSort={{ field: 'closingValue', direction: 'desc' }}
+        emptyMessage="No stock or movements in this period."
+      />
+      <Note>
+        Material is valued at the rate (incl. tax) of the purchase batch it came from; a dispatch moves at the rates of the batches it took. For every site: Opening + Purchased + Received −
+        Dispatched − Scrapped − Used at work − Lost = Closing. Material in transit or missing is at no site.
+      </Note>
+    </>
+  );
+}
+
+function IssueReturnReport({ data }) {
+  const rows = data.issueReturn;
+  const quantityColumn = (key, label, strong = false) => ({ key, label, sortable: true, align: 'right', sortValue: (r) => r[key], render: (r) => qty(r[key], r.unit, strong) });
+  const columns = [
+    { key: 'item', label: 'Item', sortable: true, wrap: true, sortValue: (r) => r.itemName ?? '', render: (r) => <span className="block min-w-32 font-semibold text-steel-900">{r.itemName}</span> },
+    { key: 'site', label: 'Site', sortable: true, wrap: true, sortValue: (r) => r.siteName ?? '', render: (r) => <span className="block min-w-24">{r.siteName}</span> },
+    quantityColumn('purchased', 'Purchased'),
+    quantityColumn('issued', 'Issued'),
+    quantityColumn('returned', 'Returned'),
+    quantityColumn('used', 'Used'),
+    quantityColumn('damaged', 'Damaged'),
+    quantityColumn('lost', 'Lost'),
+    quantityColumn('withWorkers', 'With workers now', true),
+    quantityColumn('inStore', 'In store now', true),
+  ];
+  return (
+    <>
+      <Summary
+        items={[
+          ['Issued to workers', totalByUnit(rows, 'issued')],
+          ['Returned', totalByUnit(rows, 'returned'), 'Back to store in good order'],
+          ['Used, damaged or lost', totalByUnit(rows.map((r) => ({ unit: r.unit, gone: r.used + r.damaged + r.lost })), 'gone'), 'Reported on returns'],
+          ['With workers now', totalByUnit(rows, 'withWorkers'), 'Still out on the job'],
+        ]}
+      />
+      <ReportTable
+        title="Issue & return by item"
+        noun="item"
+        getRowKey={centringRowKey('item', 'id')}
+        rows={rows}
+        columns={columns}
+        searchText={(r) => `${r.itemName ?? ''} ${r.siteName ?? ''}`}
+        defaultSort={{ field: 'withWorkers', direction: 'desc' }}
+        emptyMessage="Nothing issued to workers in this period."
+      />
+      <Note>
+        Quantities. Purchased, issued and returned are for the chosen period; with workers and in store are as of now. Material with the workers is still the site&apos;s, so it is in the stock values.
+      </Note>
+    </>
+  );
+}
+
+function PurchaseReport({ data }) {
+  const rows = data.suppliers;
+  const columns = [
+    { key: 'supplierName', label: 'Supplier', sortable: true, wrap: true, sortValue: (r) => r.supplierName ?? '', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
+    { key: 'bills', label: 'Purchases', sortable: true, align: 'right', sortValue: (r) => r.bills, render: (r) => <span className="tabular-nums">{r.bills}</span> },
+    { key: 'amount', label: 'Total (incl. tax)', sortable: true, align: 'right', sortValue: (r) => r.amount, render: (r) => money(r.amount, true) },
+  ];
+  return (
+    <>
+      <Summary
+        items={[
+          ['Purchases received', String(rows.reduce((n, r) => n + r.bills, 0))],
+          ['Suppliers', String(rows.length)],
+          ['Total cost', formatCurrency(rows.reduce((sum, r) => sum + r.amount, 0)), 'Including tax'],
+        ]}
+      />
+      <ReportTable
+        title="By supplier"
+        noun="supplier"
+        getRowKey={centringRowKey('supplier', 'supplierId')}
+        rows={rows}
+        columns={columns}
+        searchText={(r) => r.supplierName ?? ''}
+        defaultSort={{ field: 'amount', direction: 'desc' }}
+        emptyMessage="No purchases in this period."
+      />
+    </>
+  );
+}
+
+function ScrapReport({ data }) {
+  const t = data.scrapTotals;
+  const columns = [
+    { key: 'site', label: 'Site', sortable: true, wrap: true, sortValue: (r) => r.siteName ?? '', render: (r) => <span className="font-semibold text-steel-900">{r.siteName}</span> },
+    { key: 'entries', label: 'Scrap entries', sortable: true, align: 'right', sortValue: (r) => r.entries, render: (r) => <span className="tabular-nums">{r.entries}</span> },
+    { key: 'cost', label: 'Cost written off', sortable: true, align: 'right', sortValue: (r) => r.cost, render: (r) => money(r.cost) },
+    { key: 'scrapValue', label: 'Scrap value', sortable: true, align: 'right', sortValue: (r) => r.scrapValue, render: (r) => money(r.scrapValue) },
+    { key: 'loss', label: 'Loss', sortable: true, align: 'right', sortValue: (r) => r.loss, render: (r) => money(r.loss, true) },
+  ];
+  return (
+    <>
+      <Summary
+        items={[
+          ['Scrap entries', String(data.scrap.reduce((n, r) => n + r.entries, 0))],
+          ['Cost written off', formatCurrency(t.cost), 'At purchase batch rates'],
+          ['Scrap value', formatCurrency(t.scrapValue), 'Recovered on sale'],
+          ['Scrap loss', formatCurrency(t.loss), 'Cost less scrap value'],
+        ]}
+      />
+      <ReportTable
+        title="Scrap by site"
+        noun="site"
+        getRowKey={centringRowKey('site', 'siteId')}
+        rows={data.scrap}
+        columns={columns}
+        searchText={(r) => r.siteName ?? ''}
+        defaultSort={{ field: 'loss', direction: 'desc' }}
+        emptyMessage="No scrap in this period."
+      />
+    </>
+  );
+}
+
+function MissingReport({ data }) {
+  const t = data.missingTotals;
+  const columns = [
+    {
+      key: 'reference',
+      label: 'Dispatch',
+      sortable: true,
+      sortValue: (m) => m.entryNumber ?? '',
+      render: (m) => (
+        <Link to={`/centring/movements/${m.entryId}`} className="font-semibold whitespace-nowrap text-brand-600 hover:underline">
+          {m.entryNumber}
+        </Link>
+      ),
+    },
+    {
+      key: 'route',
+      label: 'From → To',
+      sortable: true,
+      wrap: true,
+      sortValue: (m) => `${m.fromSiteName} ${m.toSiteName}`,
+      render: (m) => <span className="block max-w-56 min-w-28 whitespace-normal">{`${m.fromSiteName} → ${m.toSiteName}`}</span>,
+    },
+    { key: 'item', label: 'Item', sortable: true, wrap: true, sortValue: (m) => m.itemName ?? '', render: (m) => <span className="block max-w-48 min-w-24 whitespace-normal">{m.itemName}</span> },
+    { key: 'short', label: 'Short', sortable: true, align: 'right', sortValue: (m) => m.shortQuantity, render: (m) => qty(m.shortQuantity, m.unit) },
+    {
+      key: 'missing',
+      label: 'Still missing',
+      sortable: true,
+      align: 'right',
+      sortValue: (m) => m.missingQuantity,
+      render: (m) => (
+        <div className="flex flex-col items-end whitespace-nowrap tabular-nums">
+          {m.missingQuantity > 0 ? <span className="font-semibold text-danger-600">{formatQuantity(m.missingQuantity, m.unit)}</span> : muted}
+          {m.foundQuantity > 0 && <span className="text-xs text-success-600">{formatQuantity(m.foundQuantity, m.unit)} found later</span>}
+        </div>
+      ),
+    },
+    { key: 'value', label: 'Value', sortable: true, align: 'right', sortValue: (m) => m.missingValue, render: (m) => money(m.missingValue) },
+    {
+      key: 'vehicle',
+      label: 'Vehicle',
+      wrap: true,
+      render: (m) => <span className="block max-w-36 min-w-20 whitespace-normal text-steel-700">{[m.vehicleLabel, m.driverName].filter(Boolean).join(' · ') || '—'}</span>,
+    },
+    { key: 'received', label: 'Received', sortable: true, sortValue: (m) => m.receivedDate ?? '', render: (m) => <span className="whitespace-nowrap">{formatDateOnly(m.receivedDate)}</span> },
+  ];
+  return (
+    <>
+      <Summary
+        items={[
+          ['Dispatch lines short', String(t.lines)],
+          ['Short on arrival', formatCurrency(t.shortValue), 'At the value when sent'],
+          ['Found later', formatCurrency(Math.max(0, Math.round((t.shortValue - t.stillMissingValue) * 100) / 100))],
+          ['Still missing', formatCurrency(t.stillMissingValue), 'Not found yet'],
+        ]}
+      />
+      <ReportTable
+        title="Missing on dispatches"
+        noun="line"
+        getRowKey={centringRowKey('missing', 'id')}
+        rows={data.missing}
+        columns={columns}
+        searchText={(m) => `${m.entryNumber} ${m.fromSiteName} ${m.toSiteName} ${m.itemName ?? ''} ${m.vehicleLabel ?? ''} ${m.driverName ?? ''}`}
+        defaultSort={{ field: 'value', direction: 'desc' }}
+        emptyMessage="Nothing went missing in this period."
+      />
+    </>
+  );
+}
+
 export default function CentringReportsPage() {
+  const { canPickSite } = useAuth();
   const sites = useCentringSites();
-  const [filters, setFilters] = useState({ siteId: '', dateFrom: '', dateTo: '' });
+  const [tab, setTab] = useState('register');
+  const [filters, setFilters] = useState({ dateFrom: firstOfMonthDateOnly(), dateTo: todayDateOnly(), siteId: '' });
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
+  // One request brings every report, so switching tabs needs no reload.
   useEffect(() => {
     let cancelled = false;
+    setData(null);
     setError(null);
     centringApi
       .reports({ siteId: filters.siteId || undefined, dateFrom: filters.dateFrom || undefined, dateTo: filters.dateTo || undefined })
@@ -53,76 +289,9 @@ export default function CentringReportsPage() {
     };
   }, [filters]);
 
-  const set = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }));
-  const period = filters.dateFrom || filters.dateTo ? 'In the chosen period' : 'All time';
-  const openingDetail = filters.dateFrom ? `Held at the sites before ${formatDateOnly(filters.dateFrom)}` : 'Choose a From date to see it';
-  const closingDetail = filters.dateTo ? `Held at the sites on ${formatDateOnly(filters.dateTo)}` : 'Held at the sites today';
-
-  const siteColumns = [
-    { key: 'site', label: 'Site', render: (r) => <span className={r.isTotal ? 'font-semibold text-steel-900' : 'whitespace-nowrap'}>{r.siteName}</span> },
-    ...SITE_FIELDS.map(([key, label]) => ({ key, label, align: 'right', render: (r) => money(r[key], r.isTotal || key === 'closingValue') })),
-  ];
-  const scrapColumns = [
-    { key: 'site', label: 'Site', render: (r) => <span className={r.isTotal ? 'font-semibold text-steel-900' : 'whitespace-nowrap'}>{r.siteName}</span> },
-    { key: 'entries', label: 'Scrap entries', align: 'right', render: (r) => <span className="tabular-nums">{r.entries}</span> },
-    { key: 'cost', label: 'Cost written off', align: 'right', render: (r) => money(r.cost, r.isTotal) },
-    { key: 'scrapValue', label: 'Scrap value', align: 'right', render: (r) => money(r.scrapValue, r.isTotal) },
-    { key: 'loss', label: 'Loss', align: 'right', render: (r) => money(r.loss, true) },
-  ];
-  const missingColumns = [
-    {
-      key: 'reference',
-      label: 'Dispatch',
-      render: (m) => (
-        <Link to={`/centring/movements/${m.entryId}`} className="font-semibold whitespace-nowrap text-brand-600 hover:underline">
-          {m.entryNumber}
-        </Link>
-      ),
-    },
-    { key: 'route', label: 'From → To', render: (m) => <span className="block max-w-56 min-w-28 whitespace-normal">{`${m.fromSiteName} → ${m.toSiteName}`}</span> },
-    { key: 'item', label: 'Item', render: (m) => <span className="block max-w-48 min-w-24 whitespace-normal">{m.itemName}</span> },
-    { key: 'short', label: 'Short', align: 'right', render: (m) => <span className="whitespace-nowrap tabular-nums">{formatQuantity(m.shortQuantity, m.unit)}</span> },
-    {
-      key: 'missing',
-      label: 'Still missing',
-      align: 'right',
-      render: (m) => (
-        <div className="flex flex-col items-end whitespace-nowrap tabular-nums">
-          {m.missingQuantity > 0 ? <span className="font-semibold text-danger-600">{formatQuantity(m.missingQuantity, m.unit)}</span> : <span className="text-steel-400">—</span>}
-          {m.foundQuantity > 0 && <span className="text-xs text-success-600">{formatQuantity(m.foundQuantity, m.unit)} found later</span>}
-        </div>
-      ),
-    },
-    { key: 'value', label: 'Value', align: 'right', render: (m) => money(m.missingValue) },
-    { key: 'vehicle', label: 'Vehicle', render: (m) => <span className="block max-w-36 min-w-20 text-sm whitespace-normal text-steel-700">{[m.vehicleLabel, m.driverName].filter(Boolean).join(' · ') || '—'}</span> },
-    { key: 'received', label: 'Received', render: (m) => <span className="whitespace-nowrap">{formatDateOnly(m.receivedDate)}</span> },
-  ];
-  // Issue and return, in quantities: bought, issued to workers and returned in the period; with workers and in store now.
-  const qty = (value, unit, strong = false) =>
-    value === 0 ? <span className="text-steel-400">—</span> : <span className={`whitespace-nowrap tabular-nums ${strong ? 'font-semibold text-steel-900' : ''}`}>{formatQuantity(value, unit)}</span>;
-  const issueColumns = [
-    { key: 'site', label: 'Site', render: (r) => <span className="block max-w-40 min-w-24 whitespace-normal">{r.siteName}</span> },
-    { key: 'item', label: 'Item', render: (r) => <span className="block max-w-48 min-w-24 font-semibold whitespace-normal text-steel-900">{r.itemName}</span> },
-    { key: 'purchased', label: 'Purchased', align: 'right', render: (r) => qty(r.purchased, r.unit) },
-    { key: 'issued', label: 'Issued', align: 'right', render: (r) => qty(r.issued, r.unit) },
-    { key: 'returned', label: 'Returned', align: 'right', render: (r) => qty(r.returned, r.unit) },
-    { key: 'used', label: 'Used', align: 'right', render: (r) => qty(r.used, r.unit) },
-    { key: 'damaged', label: 'Damaged', align: 'right', render: (r) => qty(r.damaged, r.unit) },
-    { key: 'lost', label: 'Lost', align: 'right', render: (r) => qty(r.lost, r.unit) },
-    { key: 'withWorkers', label: 'With workers now', align: 'right', render: (r) => qty(r.withWorkers, r.unit, true) },
-    { key: 'inStore', label: 'In store now', align: 'right', render: (r) => qty(r.inStore, r.unit, true) },
-  ];
-  const supplierColumns = [
-    { key: 'supplierName', label: 'Supplier', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
-    { key: 'bills', label: 'Purchases', align: 'right', render: (r) => <span className="tabular-nums">{r.bills}</span> },
-    { key: 'amount', label: 'Amount incl. tax', align: 'right', render: (r) => money(r.amount, true) },
-  ];
-
-  const rows = data ? [...data.sites, ...(data.sites.length > 1 ? [{ ...data.totals, siteId: 'total', siteName: 'All sites', isTotal: true }] : [])] : [];
-  const scrapRows = data ? [...data.scrap, ...(data.scrap.length > 1 ? [{ ...data.scrapTotals, entries: data.scrap.reduce((n, r) => n + r.entries, 0), siteId: 'total', siteName: 'All sites', isTotal: true }] : [])] : [];
   const siteLabel = filters.siteId ? (sites?.own.find((s) => String(s.id) === String(filters.siteId))?.name ?? '—') : null;
 
-  // The printed report is the same as the screen, as plain text.
+  // The printed report has every report of the page, as plain text.
   async function buildPrintReport() {
     const report = (await centringApi.reports({ siteId: filters.siteId || undefined, dateFrom: filters.dateFrom || undefined, dateTo: filters.dateTo || undefined })).data;
     const amount = (value) => (value === 0 ? '—' : formatCurrency(value));
@@ -142,13 +311,44 @@ export default function CentringReportsPage() {
       ],
       sections: [
         {
-          title: 'By site',
+          title: 'Stock by site',
           rows: report.sites,
           getRowKey: (r) => r.siteId,
-          emptyMessage: 'Nothing recorded yet.',
+          emptyMessage: 'No stock or movements in this period.',
           columns: [
             { key: 'site', label: 'Site', width: '12%', render: (r) => r.siteName },
             ...SITE_FIELDS.map(([key, label]) => ({ key, label, align: 'right', width: '11%', render: (r) => (key === 'closingValue' ? formatCurrency(r[key]) : amount(r[key])) })),
+          ],
+        },
+        {
+          title: 'Issue & return',
+          rows: report.issueReturn,
+          getRowKey: (r) => r.id,
+          emptyMessage: 'Nothing issued to workers in this period.',
+          columns: [
+            { key: 'item', label: 'Item', width: '15%', render: (r) => r.itemName },
+            { key: 'site', label: 'Site', width: '13%', render: (r) => r.siteName },
+            ...[
+              ['purchased', 'Purchased'],
+              ['issued', 'Issued'],
+              ['returned', 'Returned'],
+              ['used', 'Used'],
+              ['damaged', 'Damaged'],
+              ['lost', 'Lost'],
+              ['withWorkers', 'With workers now'],
+              ['inStore', 'In store now'],
+            ].map(([key, label]) => ({ key, label, align: 'right', width: '9%', render: (r) => (r[key] === 0 ? '—' : formatQuantity(r[key], r.unit)) })),
+          ],
+        },
+        {
+          title: 'Purchases by supplier',
+          rows: report.suppliers,
+          getRowKey: (r) => r.supplierId,
+          emptyMessage: 'No purchases in this period.',
+          columns: [
+            { key: 'supplier', label: 'Supplier', width: '60%', render: (r) => r.supplierName },
+            { key: 'bills', label: 'Purchases', align: 'right', width: '15%', render: (r) => String(r.bills) },
+            { key: 'amount', label: 'Total (incl. tax)', align: 'right', width: '25%', render: (r) => formatCurrency(r.amount) },
           ],
         },
         {
@@ -181,37 +381,6 @@ export default function CentringReportsPage() {
             { key: 'received', label: 'Received', width: '8%', render: (m) => formatDateOnly(m.receivedDate) },
           ],
         },
-        {
-          title: 'Issue & return',
-          rows: report.issueReturn,
-          getRowKey: (r) => r.id,
-          emptyMessage: 'Nothing issued to workers in this period.',
-          columns: [
-            { key: 'site', label: 'Site', width: '13%', render: (r) => r.siteName },
-            { key: 'item', label: 'Item', width: '15%', render: (r) => r.itemName },
-            ...[
-              ['purchased', 'Purchased'],
-              ['issued', 'Issued'],
-              ['returned', 'Returned'],
-              ['used', 'Used'],
-              ['damaged', 'Damaged'],
-              ['lost', 'Lost'],
-              ['withWorkers', 'With workers now'],
-              ['inStore', 'In store now'],
-            ].map(([key, label]) => ({ key, label, align: 'right', width: '9%', render: (r) => (r[key] === 0 ? '—' : formatQuantity(r[key], r.unit)) })),
-          ],
-        },
-        {
-          title: 'Purchases by supplier',
-          rows: report.suppliers,
-          getRowKey: (r) => r.supplierId,
-          emptyMessage: 'No purchases in this period.',
-          columns: [
-            { key: 'supplier', label: 'Supplier', width: '60%', render: (r) => r.supplierName },
-            { key: 'bills', label: 'Purchases', align: 'right', width: '15%', render: (r) => String(r.bills) },
-            { key: 'amount', label: 'Amount incl. tax', align: 'right', width: '25%', render: (r) => formatCurrency(r.amount) },
-          ],
-        },
       ],
     };
   }
@@ -220,73 +389,51 @@ export default function CentringReportsPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Centring Reports</h1>
-          <p className="mt-1 text-steel-500">What each site held, bought, received, dispatched, scrapped and lost; what went missing on the way; and what scrap was worth.</p>
+          <PageTitle className="text-xl font-semibold text-steel-900">Centring Reports</PageTitle>
+          <p className="mt-1 text-steel-500">Stock value, issue and return, purchase cost, scrap and missing material for any period.</p>
         </div>
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:max-w-4xl max-sm:[&>:not(label)]:col-span-2">
-        <Select aria-label="Site" value={filters.siteId} onChange={set('siteId')}>
-          <option value="">All sites</option>
-          {(sites?.own ?? []).map((s) => (
-            <option key={s.id} value={s.id} data-added={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
-        <FilterDate label="From" aria-label="From date" placeholder="From date" value={filters.dateFrom} onChange={set('dateFrom')} />
-        <FilterDate label="To" aria-label="To date" placeholder="To date" value={filters.dateTo} onChange={set('dateTo')} />
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-2xl sm:grid-cols-3 max-sm:[&>:not(label)]:col-span-2">
+        <FilterDate
+          label="From"
+          aria-label="From date"
+          title="From date"
+          value={filters.dateFrom}
+          max={filters.dateTo || undefined}
+          onChange={(e) => setFilters((f) => ({ ...f, dateFrom: e.target.value }))}
+        />
+        <FilterDate
+          label="To"
+          aria-label="To date"
+          title="To date"
+          value={filters.dateTo}
+          min={filters.dateFrom || undefined}
+          max={todayDateOnly()}
+          onChange={(e) => setFilters((f) => ({ ...f, dateTo: e.target.value }))}
+        />
+        {canPickSite && (
+          <Select aria-label="Site" value={filters.siteId} onChange={(e) => setFilters((f) => ({ ...f, siteId: e.target.value }))}>
+            <option value="">All sites</option>
+            {(sites?.own ?? []).map((s) => (
+              <option key={s.id} value={s.id} data-added={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        )}
       </div>
 
+      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+
       <Alert tone="error">{error}</Alert>
-
-      {!data ? (
-        <Spinner label="Loading reports" />
-      ) : (
-        <>
-          <Summary
-            items={[
-              ['Opening value', formatCurrency(data.totals.openingValue), openingDetail],
-              ['Purchased', formatCurrency(data.totals.purchased), period],
-              ['Scrap loss', formatCurrency(data.scrapTotals.loss), `Cost ${formatCurrency(data.scrapTotals.cost)} − scrap value ${formatCurrency(data.scrapTotals.scrapValue)}`],
-              ['Missing', formatCurrency(data.missingTotals.stillMissingValue), `Still missing, of ${formatCurrency(data.missingTotals.shortValue)} short on arrival · ${period.toLowerCase()}`],
-              ['Closing value', formatCurrency(data.totals.closingValue), closingDetail],
-            ]}
-          />
-          <h2 className="mb-2 text-sm font-semibold text-steel-900">By site</h2>
-          <div className="mb-2 rounded border border-steel-200 bg-surface">
-            <Table columns={siteColumns} rows={rows} getRowKey={(r) => r.siteId} emptyMessage="Nothing recorded yet." />
-          </div>
-          <p className="mb-6 text-xs text-steel-500">
-            Each site&apos;s material is valued at that site&apos;s own average rate (incl. tax); a dispatch moves at the sending site&apos;s rate. For every site: Opening + Purchased + Received −
-            Dispatched − Scrapped − Used at work − Lost = Closing. Material in transit or missing is at no site.
-          </p>
-
-          <h2 className="mb-2 text-sm font-semibold text-steel-900">Scrap by site</h2>
-          <div className="mb-6 rounded border border-steel-200 bg-surface">
-            <Table columns={scrapColumns} rows={scrapRows} getRowKey={(r) => r.siteId} emptyMessage="No scrap in this period." />
-          </div>
-
-          <h2 className="mb-2 text-sm font-semibold text-steel-900">Missing on dispatches</h2>
-          <div className="mb-6 rounded border border-steel-200 bg-surface">
-            <Table columns={missingColumns} rows={data.missing} getRowKey={(m) => m.id} emptyMessage="Nothing went missing in this period." />
-          </div>
-
-          <h2 className="mb-2 text-sm font-semibold text-steel-900">Issue &amp; return</h2>
-          <div className="mb-2 rounded border border-steel-200 bg-surface">
-            <Table columns={issueColumns} rows={data.issueReturn} getRowKey={(r) => r.id} emptyMessage="Nothing issued to workers in this period." />
-          </div>
-          <p className="mb-6 text-xs text-steel-500">
-            Quantities. Purchased, issued and returned are for the chosen period; with workers and in store are as of now. Material with the workers is still the site&apos;s, so it is in the values above.
-          </p>
-
-          <h2 className="mb-2 text-sm font-semibold text-steel-900">Purchases by supplier</h2>
-          <div className="rounded border border-steel-200 bg-surface">
-            <Table columns={supplierColumns} rows={data.suppliers} getRowKey={(r) => r.supplierId} emptyMessage="No purchases in this period." />
-          </div>
-        </>
-      )}
+      {!data && !error && <Spinner label="Loading report" />}
+      {data && tab === 'register' && <RegisterReport data={data} filters={filters} />}
+      {data && tab === 'issues' && <IssueReturnReport data={data} />}
+      {data && tab === 'purchases' && <PurchaseReport data={data} />}
+      {data && tab === 'scrap' && <ScrapReport data={data} />}
+      {data && tab === 'missing' && <MissingReport data={data} />}
     </div>
   );
 }

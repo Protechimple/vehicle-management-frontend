@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { vehiclesApi, sitesApi, complianceApi, listAll } from '../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner } from '../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, PageTitle } from '../components/ui';
 import ComplianceFields, { EMPTY_COMPLIANCE, getComplianceDateErrors } from '../components/ComplianceFields';
 import AssetDocumentFields from '../components/AssetDocumentFields';
 import { MAX_PHOTOS, PHOTO_ACCEPT, uploadPhotos } from '../components/AssetPhotosCard';
@@ -10,6 +10,7 @@ import { VEHICLE_TYPE_OPTIONS, HOURS_BASED_VEHICLE_TYPE } from '../config/vehicl
 import { FUEL_TYPE_OPTIONS } from '../config/fuelTypes';
 import { complianceSlotsToFormValue } from '../config/compliance';
 import { useAuth } from '../context/AuthContext';
+import { X } from 'lucide-react';
 
 const EMPTY_FORM = {
   registrationNumber: '',
@@ -182,9 +183,9 @@ export default function VehicleFormPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">
+        <PageTitle className="text-xl font-semibold text-steel-900">
           {isEdit ? 'Edit vehicle' : 'Add vehicle'}
-        </h1>
+        </PageTitle>
         <p className="mt-1 text-steel-500">
           {isEdit ? 'Update this vehicle’s details.' : 'Register a new vehicle.'}
         </p>
@@ -449,7 +450,7 @@ export default function VehicleFormPage() {
                         className="text-steel-400 hover:text-danger-600"
                         onClick={() => setPhotoFiles((current) => current.filter((_, i) => i !== index))}
                       >
-                        ✕
+                        <X aria-hidden="true" className="size-4" />
                       </button>
                     </li>
                   ))}

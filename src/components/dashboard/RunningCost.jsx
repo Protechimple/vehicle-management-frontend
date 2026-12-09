@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import DashboardCard from './DashboardCard';
 import { breakable, formatRupeesShort } from '../../utils/amount';
 import { monthName, periodLabel, shortPeriodLabel } from './period';
+import { Gauge, IndianRupee } from 'lucide-react';
 
 export { monthName };
 
@@ -126,7 +127,7 @@ export function RunningCostCard({ trend, range, onSelect, showFuel = true, showP
   const shownMonths = { from: trend[0].month, to: trend[trend.length - 1].month };
 
   return (
-    <DashboardCard title="Fleet running cost" aside={periodLabel(shownMonths)} className={`@container ${className}`}>
+    <DashboardCard title="Fleet running cost" icon={IndianRupee} aside={periodLabel(shownMonths)} className={`@container ${className}`}>
       <div className="grid flex-1 gap-x-4 gap-y-3 @sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)]">
         <div className="min-w-0">
           <p className="text-xs text-steel-500">{range.from === range.to ? monthName(range.from, 'shortYear') : periodLabel(range)} · <span className="whitespace-nowrap">{what}</span></p>
@@ -159,7 +160,7 @@ function UsageFigure({ label, value, detail }) {
 // What was used and bought in the period: `month` holds the period's totals (see periodTotals).
 export function UsageCard({ month, range, showFuel = true, showParts = true, className = '' }) {
   return (
-    <DashboardCard title={`${shortPeriodLabel(range)} usage`} className={`@container ${className}`}>
+    <DashboardCard title={`${shortPeriodLabel(range)} usage`} icon={Gauge} className={`@container ${className}`}>
       <dl className="flex flex-1 flex-col divide-y divide-steel-100 @lg:grid @lg:grid-cols-4 @lg:gap-x-4 @lg:divide-y-0">
         {showFuel && <UsageFigure label="Fuel used" value={formatLitres(month.fuelLitres)} detail={`${month.fills} fills`} />}
         {showParts && <UsageFigure label="Parts used" value={rupees.format(month.parts)} detail={`${month.issues} issues`} />}

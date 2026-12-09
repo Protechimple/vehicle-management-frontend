@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { machineryApi, sitesApi, complianceApi, listAll } from '../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner } from '../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, PageTitle } from '../components/ui';
 import ComplianceFields, { EMPTY_COMPLIANCE, getComplianceDateErrors } from '../components/ComplianceFields';
 import AssetDocumentFields from '../components/AssetDocumentFields';
 import { FUEL_TYPE_OPTIONS } from '../config/fuelTypes';
@@ -184,9 +184,9 @@ export default function MachineryFormPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">
+        <PageTitle className="text-xl font-semibold text-steel-900">
           {isEdit ? 'Edit machine' : 'Add machine'}
-        </h1>
+        </PageTitle>
         <p className="mt-1 text-steel-500">
           {isEdit ? 'Update this machine’s details.' : 'Register a new hours-based asset.'}
         </p>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usersApi } from '../api/client';
-import { Alert, Badge, Card, RoleBadge, Select, Spinner, Table } from '../components/ui';
+import { Alert, Badge, Card, RoleBadge, Select, Spinner, Table, PageTitle, SummaryTiles, SummaryTile } from '../components/ui';
 import { MEMBER_ROLES, roleLabel } from '../config/permissions';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
@@ -34,6 +34,7 @@ export default function TeamPage() {
     {
       key: 'name',
       label: 'Name',
+      wrap: true,
       render: (m) => (
         <div>
           <div className="font-medium text-steel-900">{m.name}</div>
@@ -56,7 +57,7 @@ export default function TeamPage() {
     <div className="mx-auto max-w-5xl">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">My team</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">My team</PageTitle>
           <p className="mt-1 text-steel-500">Everyone who reports to you. Ask your Admin to add, move or deactivate someone.</p>
         </div>
         <div className="w-full sm:w-56">
@@ -76,14 +77,11 @@ export default function TeamPage() {
 
       {team && (
         <>
-          <section aria-label="Team size" className="mb-3 grid grid-cols-3 gap-px overflow-hidden rounded border border-steel-200 bg-steel-200">
+          <SummaryTiles className="mb-3">
             {counts.map(({ role, count }) => (
-              <div key={role} className="bg-surface px-4 py-3">
-                <div className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{roleLabel(role)}s</div>
-                <div className="mt-1 text-2xl font-semibold text-steel-900">{count}</div>
-              </div>
+              <SummaryTile key={role} label={`${roleLabel(role)}s`} value={count} />
             ))}
-          </section>
+          </SummaryTiles>
           <Card>
             <Table columns={columns} rows={rows} getRowKey={(m) => m.id} emptyMessage="No one reports to you yet." />
           </Card>

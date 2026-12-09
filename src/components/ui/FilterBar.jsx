@@ -1,5 +1,7 @@
 import { Children, cloneElement, isValidElement, useState } from 'react';
 import Input from './Input';
+import { FilterX, SlidersHorizontal } from 'lucide-react';
+import { ActionLabel } from './icons';
 
 // A list page's filter row.
 // From the `sm` breakpoint up it is the same grid the pages always used: `className` carries the page's own grid columns
@@ -28,9 +30,7 @@ export default function FilterBar({ search, activeCount = 0, className = '', bas
               search ? '' : 'flex-1'
             } ${open ? 'border-brand-600/40 bg-brand-50 text-brand-700' : 'border-steel-200 bg-surface text-steel-700 hover:bg-steel-50'}`}
           >
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="size-4">
-              <path d="M3 4.75A.75.75 0 0 1 3.75 4h12.5a.75.75 0 0 1 .53 1.28L12 10.06v4.19a.75.75 0 0 1-.33.62l-2.5 1.67A.75.75 0 0 1 8 15.92v-5.86L3.22 5.28A.75.75 0 0 1 3 4.75Z" />
-            </svg>
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
             Filters
             {activeCount > 0 && (
               <span className="rounded-full bg-accent px-1.5 text-xs leading-5 text-white tabular-nums">
@@ -50,7 +50,7 @@ export default function FilterBar({ search, activeCount = 0, className = '', bas
               onClick={onClear}
               className="col-span-full justify-self-end rounded px-1 text-sm font-semibold text-brand-600 hover:text-brand-700 hover:underline max-sm:order-last"
             >
-              Clear filters
+              <ActionLabel icon={FilterX}>Clear filters</ActionLabel>
             </button>
           )}
         </div>

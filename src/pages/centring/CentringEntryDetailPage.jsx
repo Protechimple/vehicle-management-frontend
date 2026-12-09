@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { centringApi } from '../../api/client';
-import { Alert, BackLink, Button, Card, Field, Input, Modal, Spinner, Table } from '../../components/ui';
+import { Alert, BackLink, Button, Card, Field, Input, Modal, Spinner, Table, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import { useAuth } from '../../context/AuthContext';
 import { DispatchStatusBadge, EntryTypeBadge, IssueStatusBadge, coversSite, entryDateTime, formatQuantity, receivedDateTime, vehicleText } from '../../components/centring/centringCommon';
 import { formatCurrency, todayDateOnly } from '../../config/fuel';
+import { BatchCostButtonCell } from '../../components/BatchCost';
 
 function Detail({ label, children }) {
   return (
@@ -91,6 +92,7 @@ export default function CentringEntryDetailPage() {
     {
       key: 'item',
       label: 'Item',
+      wrap: true,
       render: (l) => (
         <div className="flex max-w-64 min-w-32 flex-col whitespace-normal">
           <span className="font-semibold text-steel-900">{l.itemName}</span>
@@ -98,7 +100,7 @@ export default function CentringEntryDetailPage() {
         </div>
       ),
     },
-    ...(showShort ? [] : [{ key: 'group', label: 'Category › Sub category', render: (l) => [l.categoryName, l.subCategoryName].filter(Boolean).join(' › ') }]),
+    ...(showShort ? [] : [{ key: 'group', label: 'Category › Sub category', wrap: true, render: (l) => [l.categoryName, l.subCategoryName].filter(Boolean).join(' › ') }]),
     {
       key: 'quantity',
       label: isAdjustment ? 'Change' : isDispatch ? 'Sent' : isScrap ? 'Scrapped' : isIssue ? 'Issued' : isReturn ? 'Came back' : 'Quantity',
@@ -140,6 +142,8 @@ export default function CentringEntryDetailPage() {
               l.shortQuantity > 0 ? (
                 <div className="flex flex-col items-end whitespace-nowrap">
                   {quantityCell(l.missingQuantity, l.unit, l.missingQuantity > 0 ? 'font-semibold text-danger-600' : 'text-steel-500')}
+                  {/* Its value sits under it, so the table stays narrow. */}
+                  {seesCost && l.missingValue > 0 && <span className="text-xs text-danger-600 tabular-nums">{formatCurrency(l.missingValue)}</span>}
                   {l.foundQuantity > 0 && <span className="text-xs text-success-600">{formatQuantity(l.foundQuantity, l.unit)} found later</span>}
                 </div>
               ) : (
@@ -149,7 +153,8 @@ export default function CentringEntryDetailPage() {
           {
             key: 'note',
             label: 'What happened',
-            render: (l) => <span className="block max-w-56 min-w-24 text-sm whitespace-normal text-steel-700">{l.shortQuantity > 0 ? l.shortageNote || '—' : ''}</span>,
+            wrap: 'wide',
+            render: (l) => <span className="block max-w-56 min-w-24 whitespace-normal text-steel-700">{l.shortQuantity > 0 ? l.shortageNote || '—' : ''}</span>,
           },
         ]
       : []),
@@ -161,26 +166,71 @@ export default function CentringEntryDetailPage() {
       : []),
     // Every kind of entry shows what one unit cost, GST included: a purchase's price with its GST, and a dispatch, scrap
     // or adjustment at the site's rate, which already includes GST.
-    ...(seesCost && !work
+    // A dispatch that arrived short has many columns: its rate goes under the value sent, so the table stays narrow.
+    ...(seesCost && showShort
+      ? [
+          {
+            key: 'amount',
+            label: 'Value sent',
+            align: 'right',
+            render: (l) => (
+              <div className="flex flex-col items-end whitespace-nowrap tabular-nums">
+                <span className="font-semibold">{formatCurrency(l.amount)}</span>
+                <span className="text-xs text-steel-500">{(l.batches ?? []).length > 1 ? 'batch-wise →' : `@ ${formatCurrency(l.quantity ? l.amount / l.quantity : 0)}`}</span>
+              </div>
+            ),
+          },
+        ]
+      : []),
+    ...(seesCost && !work && !showShort
       ? [
           {
             key: 'unitCost',
-            label: showShort ? 'Unit cost' : 'Unit cost incl. GST',
+            label: 'Unit cost incl. GST',
             align: 'right',
-            render: (l) => <span className="whitespace-nowrap tabular-nums">{formatCurrency(l.quantity ? l.amount / l.quantity : 0)}</span>,
+            // Material from more than one purchase batch has no single rate: each batch's own rate is under Purchase batch.
+            render: (l) =>
+              (l.batches ?? []).length > 1 ? (
+                <span className="text-xs whitespace-nowrap text-steel-500">Batch-wise →</span>
+              ) : (
+                <span className="whitespace-nowrap tabular-nums">{formatCurrency(l.quantity ? l.amount / l.quantity : 0)}</span>
+              ),
           },
           {
             key: 'amount',
-            label: isPurchase ? 'Total incl. GST' : showShort ? 'Value sent' : 'Value incl. GST',
+            label: isPurchase ? 'Total incl. GST' : 'Value incl. GST',
             align: 'right',
             render: (l) => <span className="font-semibold whitespace-nowrap tabular-nums">{formatCurrency(l.amount)}</span>,
           },
         ]
       : []),
-    ...(seesCost && showShort
-      ? [{ key: 'missingValue', label: 'Missing value', align: 'right', render: (l) => (l.missingValue > 0 ? <span className="whitespace-nowrap text-danger-600 tabular-nums">{formatCurrency(l.missingValue)}</span> : <span className="text-steel-400">—</span>) }]
-      : []),
     ...(seesCost && isScrap ? [{ key: 'scrapValue', label: 'Scrap value', align: 'right', render: (l) => <span className="font-semibold whitespace-nowrap tabular-nums">{formatCurrency(l.scrapValue)}</span> }] : []),
+    // Which purchase batch each part came from, at that purchase's own rate (an issue: what was handed to the workers;
+    // a return: what came back; a dispatch: what was sent, and once received, what arrived).
+    ...(seesCost && !isPurchase
+      ? [
+          {
+            key: 'batches',
+            label: isDispatch ? (received ? 'Batches sent / received' : 'Batches sent') : 'Purchase batch',
+            // A received dispatch: what was sent and what arrived, one line each, so the table stays narrow.
+            render: (l) =>
+              received ? (
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 whitespace-nowrap">
+                    <span className="w-14 text-xs text-steel-500">Sent</span>
+                    <BatchCostButtonCell batches={l.batches} title={`${entry.entryNumber} — ${l.itemName ?? ''} (sent)`} purchasePath={(b) => `/centring/movements/${b.purchaseId}`} compact />
+                  </div>
+                  <div className="flex items-center gap-1.5 whitespace-nowrap">
+                    <span className="w-14 text-xs text-steel-500">Received</span>
+                    <BatchCostButtonCell batches={l.receivedBatches} title={`${entry.entryNumber} — ${l.itemName ?? ''} (received)`} purchasePath={(b) => `/centring/movements/${b.purchaseId}`} compact />
+                  </div>
+                </div>
+              ) : (
+                <BatchCostButtonCell batches={l.batches} title={`${entry.entryNumber} — ${l.itemName ?? ''}`} purchasePath={(b) => `/centring/movements/${b.purchaseId}`} compact />
+              ),
+          },
+        ]
+      : []),
     ...(canMarkFound
       ? [
           {
@@ -190,7 +240,7 @@ export default function CentringEntryDetailPage() {
             render: (l) =>
               l.missingQuantity > 0 ? (
                 <button type="button" className="text-sm font-semibold whitespace-nowrap text-brand-600 hover:underline" onClick={() => setFinding(l)}>
-                  Mark found
+                  <ActionLabel>Mark found</ActionLabel>
                 </button>
               ) : null,
           },
@@ -203,11 +253,11 @@ export default function CentringEntryDetailPage() {
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/centring/movements" label="Centring Movements" />
-          <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">
+          <PageTitle className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">
             {entry.entryNumber} <EntryTypeBadge type={type} />
             {isDispatch && <DispatchStatusBadge entry={entry} />}
             {isIssue && <IssueStatusBadge entry={entry} />}
-          </h1>
+          </PageTitle>
         </div>
         <div className="flex flex-wrap gap-2">
           {inTransit && coversSite(siteIds, entry.fromSiteId) && (

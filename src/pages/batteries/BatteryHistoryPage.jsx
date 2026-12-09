@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { formatReading } from '../../components/batteries/BatteryForms';
 import { useAuth } from '../../context/AuthContext';
@@ -91,6 +91,7 @@ export default function BatteryHistoryPage() {
     {
       key: 'what',
       label: 'What happened',
+      wrap: 'wide',
       render: (e) => (
         <div className="flex flex-col">
           <span className="font-semibold text-steel-900">{EVENT_LABELS[e.eventType] ?? e.eventType}</span>
@@ -113,7 +114,7 @@ export default function BatteryHistoryPage() {
         );
       },
     },
-    { key: 'siteName', label: 'Site', render: (e) => e.siteName ?? '—' },
+    { key: 'siteName', label: 'Site', wrap: true, render: (e) => e.siteName ?? '—' },
     { key: 'by', label: 'Entered by', render: (e) => <span className="text-xs">{e.createdByName ?? '—'}</span> },
   ];
 
@@ -170,7 +171,7 @@ export default function BatteryHistoryPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Battery History</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Battery History</PageTitle>
           <p className="mt-1 text-steel-500">Everything that happened to your batteries, newest first. Leave the dates empty to see all.</p>
         </div>
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />

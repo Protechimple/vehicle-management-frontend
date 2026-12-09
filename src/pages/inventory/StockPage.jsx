@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { stockApi, itemsApi, sitesApi, stockTransfersApi, listAll } from '../../api/client';
 import { formatCurrency, formatDateOnly } from '../../config/fuel';
-import { Alert, Badge, Button, Input, Modal, Pagination, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Button, Input, Modal, Pagination, Select, Spinner, Table, DateTimeCell, PageTitle } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { assetNumber } from '../../config/assetDetails';
+import { TrendingDown, TrendingUp } from 'lucide-react';
+import { BatchCostCell, BatchCostModal, batchLabel } from '../../components/BatchCost';
 
 const TABS = [
   { value: 'balances', label: 'Stock Balances' },
@@ -39,6 +41,22 @@ function StockStatusBadge({ balance }) {
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 const money = (value) => currencyFormatter.format(Number(value));
+
+// A printed cell with one value a line, one line per purchase batch, each kept on its own line so the lines of
+// neighbouring columns stay side by side.
+function batchLines(batches, text) {
+  const list = batches ?? [];
+  if (list.length === 0) return null;
+  return (
+    <span className="flex flex-col">
+      {list.map((b, index) => (
+        <span key={`${b.batchId ?? 'x'}-${index}`} className="whitespace-nowrap tabular-nums">
+          {text(b)}
+        </span>
+      ))}
+    </span>
+  );
+}
 const qty = (value) => Number(value).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 const dateTime = (value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -97,7 +115,12 @@ function LatestPrice({ balance }) {
     <div className="flex flex-col tabular-nums">
       <span className="font-semibold text-steel-900">{money(latest)}</span>
       <span className={`text-xs ${bigJump ? 'font-semibold text-warning-600' : 'text-steel-500'}`}>
-        {rose ? '▲' : '▼'} was {money(previous)}
+        {rose ? (
+          <TrendingUp aria-hidden="true" className="mr-1 inline-block size-3.5 align-[-0.15em]" />
+        ) : (
+          <TrendingDown aria-hidden="true" className="mr-1 inline-block size-3.5 align-[-0.15em]" />
+        )}
+        was {money(previous)}
       </span>
     </div>
   );
@@ -123,7 +146,7 @@ function BoughtAt({ balance, onShowBatches }) {
   const groups = groupNeighboursByPrice(batches);
   const hidden = groups.length - INLINE_BATCH_LIMIT;
   return (
-    <div className="flex items-center gap-1.5 whitespace-nowrap">
+    <div className="flex flex-wrap items-center gap-1.5">
       {groups.slice(0, INLINE_BATCH_LIMIT).map((group) => (
         <span key={group.key} className="rounded bg-steel-100 px-1.5 py-0.5 text-xs whitespace-nowrap text-steel-700 tabular-nums">
           {money(group.unitCost)} ({qty(group.remainingQuantity)})
@@ -144,9 +167,19 @@ function BatchesModal({ balance, siteName, onClose }) {
     {
       key: 'receivedAt',
       label: 'Bought on',
-      render: (b) => new Date(b.receivedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+      render: (b) => <DateTimeCell value={b.receivedAt} />,
     },
-    { key: 'sourceType', label: 'Source', render: (b) => BATCH_SOURCE_LABEL[b.sourceType] ?? b.sourceType },
+    {
+      key: 'reference',
+      label: 'Purchase batch',
+      render: (b) => (
+        <div>
+          <div className="font-semibold text-steel-900">{b.source ? batchLabel(b) : '—'}</div>
+          {b.supplierName && <div className="text-xs text-steel-500">{b.supplierName}</div>}
+        </div>
+      ),
+    },
+    { key: 'sourceType', label: 'Source', wrap: true, render: (b) => BATCH_SOURCE_LABEL[b.sourceType] ?? b.sourceType },
     { key: 'unitCost', label: 'Price', render: (b) => <span className="tabular-nums">{money(b.unitCost)}</span> },
     { key: 'remainingQuantity', label: 'In stock', render: (b) => <span className="tabular-nums">{qty(b.remainingQuantity)}</span> },
     {
@@ -241,9 +274,9 @@ function InTransit({ siteId }) {
         </Link>
       ),
     },
-    { key: 'route', label: 'From → To', render: (t) => `${t.fromSiteName ?? '—'} → ${t.toSiteName ?? '—'}` },
+    { key: 'route', label: 'From → To', wrap: true, render: (t) => `${t.fromSiteName ?? '—'} → ${t.toSiteName ?? '—'}` },
     { key: 'date', label: 'Sent on', render: (t) => formatDateOnly(t.transferDate) },
-    { key: 'items', label: 'Items', render: (t) => (t.items ?? []).map((i) => `${i.itemName} × ${i.quantity.toLocaleString('en-IN')}`).join(', ') },
+    { key: 'items', label: 'Items', wrap: 'wide', render: (t) => (t.items ?? []).map((i) => `${i.itemName} × ${i.quantity.toLocaleString('en-IN')}`).join(', ') },
     { key: 'value', label: 'Value (incl. GST)', align: 'right', render: (t) => formatCurrency(t.totalCost) },
   ];
 
@@ -275,6 +308,7 @@ export default function StockPage() {
   const [transactions, setTransactions] = useState(null);
   const [error, setError] = useState(null);
   const [batchesFor, setBatchesFor] = useState(null);
+  const [batchCostFor, setBatchCostFor] = useState(null);
   const siteNames = useSiteNames();
 
   useEffect(() => {
@@ -331,9 +365,9 @@ export default function StockPage() {
   }
 
   const balanceColumns = [
-    { key: 'itemName', label: 'Item' },
+    { key: 'itemName', label: 'Item', wrap: true },
     { key: 'availableQuantity', label: 'Available' },
-    { key: 'siteId', label: 'Site', render: (b) => siteNames[b.siteId] ?? '—' },
+    { key: 'siteId', label: 'Site', wrap: true, render: (b) => siteNames[b.siteId] ?? '—' },
     { key: 'status', label: 'Status', render: (b) => <StockStatusBadge balance={b} /> },
     { key: 'latestUnitCost', label: 'Latest price', render: (b) => <LatestPrice balance={b} /> },
     { key: 'batches', label: 'Bought at', render: (b) => <BoughtAt balance={b} onShowBatches={setBatchesFor} /> },
@@ -341,7 +375,7 @@ export default function StockPage() {
     {
       key: 'lastTransactionAt',
       label: 'Last movement',
-      render: (b) => (b.lastTransactionAt ? new Date(b.lastTransactionAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'),
+      render: (b) => <DateTimeCell value={b.lastTransactionAt} />,
     },
   ];
 
@@ -356,16 +390,18 @@ export default function StockPage() {
         </Badge>
       ),
     },
-    { key: 'itemName', label: 'Item' },
-    { key: 'siteId', label: 'Site', render: (t) => siteNames[t.siteId] ?? '—' },
-    { key: 'asset', label: 'Asset', render: (t) => assetLabel(t) ?? <span className="text-steel-400">—</span> },
+    { key: 'itemName', label: 'Item', wrap: true },
+    { key: 'siteId', label: 'Site', wrap: true, render: (t) => siteNames[t.siteId] ?? '—' },
+    { key: 'asset', label: 'Asset', wrap: 'wide', render: (t) => assetLabel(t) ?? <span className="text-steel-400">—</span> },
     { key: 'quantity', label: 'Quantity' },
-    { key: 'unitCost', label: 'Unit cost (incl. tax)' },
+    // Stock from more than one purchase batch has no single rate: each batch's own rate is shown next to it.
+    { key: 'unitCost', label: 'Unit cost (incl. tax)', render: (t) => ((t.batches ?? []).length > 1 ? <span className="text-xs text-steel-500">Batch-wise →</span> : t.unitCost) },
     { key: 'totalCost', label: 'Total cost (incl. tax)' },
+    { key: 'batches', label: 'Purchase batch', render: (t) => <BatchCostCell batches={t.batches} onDetails={() => setBatchCostFor(t)} /> },
     {
       key: 'transactionAt',
       label: 'Date',
-      render: (t) => new Date(t.transactionAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+      render: (t) => <DateTimeCell value={t.transactionAt} />,
     },
   ];
 
@@ -439,8 +475,11 @@ export default function StockPage() {
             { key: 'siteId', label: 'Site', render: (t) => siteNames[t.siteId] ?? '—' },
             { key: 'asset', label: 'Asset', render: (t) => assetLabel(t) ?? '—' },
             { key: 'quantity', label: 'Quantity', align: 'right', render: (t) => qty(t.quantity) },
-            { key: 'unitCost', label: 'Unit cost (incl. tax)', align: 'right', render: (t) => money(t.unitCost) },
+            // One line per purchase batch, in the same order in both columns: line 1 of the unit cost is the rate of
+            // the batch on line 1 of "Purchase batch", whose total is shown there.
+            { key: 'unitCost', label: 'Unit cost (incl. tax)', align: 'right', render: (t) => batchLines(t.batches, (b) => money(b.unitCost)) ?? money(t.unitCost) },
             { key: 'totalCost', label: 'Total cost (incl. tax)', align: 'right', render: (t) => money(t.totalCost) },
+            { key: 'batches', label: 'Purchase batch', render: (t) => batchLines(t.batches, (b) => `${batchLabel(b)}: ${money(b.amount)}`) ?? '—' },
             { key: 'transactionAt', label: 'Date', render: (t) => dateTime(t.transactionAt) },
           ],
         },
@@ -452,7 +491,7 @@ export default function StockPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Stock</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Stock</PageTitle>
           <p className="mt-1 text-steel-500">
             {role === 'admin' ? 'Current stock and the full movement ledger, across every site.' : picksSite ? 'Current stock and the full movement ledger across your sites.' : 'Current stock and the full movement ledger at your site.'}{' '}
             All prices, costs and values include tax.
@@ -531,6 +570,13 @@ export default function StockPage() {
 
       {tab === 'balances' && can('STOCK_TRANSFER', 'READ') && <InTransit siteId={picksSite ? filters.siteId : ''} />}
 
+      <BatchCostModal
+        open={batchCostFor !== null}
+        title={batchCostFor ? `${batchCostFor.transactionNumber} — ${batchCostFor.itemName ?? ''}` : ''}
+        batches={batchCostFor?.batches}
+        purchasePath={(b) => `/inventory/purchases/${b.purchaseId}`}
+        onClose={() => setBatchCostFor(null)}
+      />
       <BatchesModal balance={batchesFor} siteName={batchesFor ? siteNames[batchesFor.siteId] : null} onClose={() => setBatchesFor(null)} />
     </div>
   );

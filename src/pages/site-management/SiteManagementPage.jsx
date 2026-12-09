@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sitesApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Card, Input, Modal, Select, Spinner } from '../../components/ui';
+import { Alert, Badge, Button, Card, Input, Modal, Select, Spinner, PageTitle, ActionLabel } from '../../components/ui';
 import SiteAssetDetailPage from './SiteAssetDetailPage';
 import Can from '../../components/Can';
 import { machineryLabel } from '../../config/fuel';
+import { ChevronDown, MapPin } from 'lucide-react';
 
 const TYPE_FILTERS = [
   { value: '', label: 'All types' },
@@ -99,7 +100,7 @@ function SitePickerModal({ open, onClose, onSelect }) {
         disabled={!search && !status}
         className="mt-2 text-sm font-semibold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:text-steel-300 disabled:no-underline"
       >
-        View all sites
+        <ActionLabel>View all sites</ActionLabel>
       </button>
 
       {error && <Alert tone="error">{error}</Alert>}
@@ -217,7 +218,7 @@ export default function SiteManagementPage() {
     if (!loadError) return <Spinner label="Loading site management" />;
     return (
       <div>
-        <h1 className="mb-4 text-xl font-semibold text-steel-900">Site Management</h1>
+        <PageTitle className="mb-4 text-xl font-semibold text-steel-900">Site Management</PageTitle>
         <Alert tone="error">{loadError}</Alert>
       </div>
     );
@@ -226,7 +227,7 @@ export default function SiteManagementPage() {
   if (sites.length === 0) {
     return (
       <div>
-        <h1 className="text-xl font-semibold text-steel-900">Site Management</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Site Management</PageTitle>
         <Can
           roles={['admin']}
           fallback={
@@ -249,16 +250,16 @@ export default function SiteManagementPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Site Management</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Site Management</PageTitle>
           <p className="mt-1 text-steel-500">
             Review who's at a site, and transfer a vehicle or machine to another one.
           </p>
         </div>
         <Can roles={['admin']}>
-          <Button variant="secondary" onClick={() => setPickerOpen(true)}>
+          <Button variant="secondary" icon={MapPin} onClick={() => setPickerOpen(true)}>
             {siteDetail ? siteDetail.name : 'Select a site'}
             {siteDetail?.location ? ` — ${siteDetail.location}` : ''}
-            <span aria-hidden="true">▾</span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </Button>
         </Can>
       </div>

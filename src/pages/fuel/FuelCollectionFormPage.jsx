@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fuelCollectionsApi, fuelStationsApi, vehiclesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink, PageTitle, ActionLabel, SummaryTiles, SummaryTile } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { STORABLE_FUEL_TYPES, formatCurrency, formatLitres, todayDateOnly } from '../../config/fuel';
-import { breakable } from '../../utils/amount';
 import { lettersRequiredError, DRIVER_NAME_NUMBERS_ONLY, NOTES_NUMBERS_ONLY } from '../../utils/textValidation';
 
 const EMPTY_ROW = { containerCount: '', litresPerContainer: '' };
@@ -171,7 +170,7 @@ export default function FuelCollectionFormPage() {
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
         <BackLink to={isEdit ? `/fuel/collections/${id}` : '/fuel/collections'} label={isEdit ? existing.collectionNumber : 'Fuel collections'} />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit fuel collection' : 'Record fuel collection'}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit fuel collection' : 'Record fuel collection'}</PageTitle>
         <p className="mt-1 text-steel-500">Fuel filled into tanks at the pump. It stays in transit, and can't be issued, until the site receives it.</p>
       </div>
 
@@ -265,12 +264,12 @@ export default function FuelCollectionFormPage() {
           </div>
 
           <div className="mt-2 border-t border-steel-200 pt-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-steel-900">Tanks</h2>
                 <p className="text-xs text-steel-500">One row per tank size, e.g. 5 tanks × 35 L.</p>
               </div>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setRows((r) => [...r, { ...EMPTY_ROW }])} disabled={locked}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setRows((r) => [...r, { ...EMPTY_ROW }])} disabled={locked} className="shrink-0 whitespace-nowrap">
                 Add row
               </Button>
             </div>
@@ -294,7 +293,7 @@ export default function FuelCollectionFormPage() {
                   <div className="mb-3 py-2">
                     {rows.length > 1 && !locked && (
                       <button type="button" className="text-sm font-semibold text-danger-600 hover:underline" onClick={() => setRows((r) => r.filter((_, i) => i !== index))}>
-                        Remove
+                        <ActionLabel>Remove</ActionLabel>
                       </button>
                     )}
                   </div>
@@ -302,16 +301,10 @@ export default function FuelCollectionFormPage() {
               ))}
             </div>
 
-            <div className="mt-2 grid gap-4 rounded border border-steel-200 bg-steel-50 px-4 py-3 sm:grid-cols-2">
-              <div>
-                <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">Total litres</p>
-                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{formatLitres(totalLitres)}</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">Amount</p>
-                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{breakable(formatCurrency(amount))}</p>
-              </div>
-            </div>
+            <SummaryTiles className="mt-2">
+              <SummaryTile surface="bg-steel-50" label="Total litres" value={formatLitres(totalLitres)} />
+              <SummaryTile surface="bg-steel-50" label="Amount" value={formatCurrency(amount)} />
+            </SummaryTiles>
           </div>
 
           <div className="mt-4 grid gap-x-4 border-t border-steel-200 pt-4 sm:grid-cols-2">

@@ -7,6 +7,7 @@ import {
   MAX_DOCUMENT_SIZE_MB,
   getMandatoryDocTypes,
 } from '../config/assetDocuments';
+import { Upload } from 'lucide-react';
 
 function DocumentPickerRow({ docType, file, mandatory, missing, onChange }) {
   const inputRef = useRef(null);
@@ -48,7 +49,7 @@ function DocumentPickerRow({ docType, file, mandatory, missing, onChange }) {
         {!error && missing && <p className="text-xs font-medium text-danger-600">This document is required</p>}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>
+        <Button type="button" variant="secondary" size="sm" icon={Upload} onClick={() => inputRef.current?.click()}>
           {file ? 'Change' : 'Choose file'}
         </Button>
         {file && (

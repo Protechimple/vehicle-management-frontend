@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { maintenanceApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Pagination, Select, Spinner, Table, Tabs } from '../../components/ui';
+import { Alert, Badge, Button, Card, Pagination, Select, Spinner, Table, Tabs, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import MaintenanceDialogs from '../../components/maintenance/MaintenanceDialogs';
-import { AssetCell, RowActions, StageBadge, assetDetailPath } from '../../components/maintenance/MaintenanceCells';
+import { AssetCell, DateTimeCell, RowActions, StageBadge, assetDetailPath } from '../../components/maintenance/MaintenanceCells';
 import useSiteNames from '../../hooks/useSiteNames';
-import { SCHEDULE_STATE, formatDateTime } from '../../config/maintenance';
+import { SCHEDULE_STATE } from '../../config/maintenance';
 import { formatNumber, meterUnitLabel } from '../../config/fuel';
 
 const PAGE_SIZE = 20;
@@ -70,6 +70,7 @@ function ScheduleCard({ subtitle, assetType, noun, refreshKey, siteNames, onSche
     {
       key: 'asset',
       label: 'Asset',
+      wrap: 'wide',
       render: (e) => (
         <div className="flex flex-col">
           <Link to={assetDetailPath(e.assetType, e.assetRecordId)} className="font-semibold text-brand-600 hover:underline">
@@ -79,7 +80,7 @@ function ScheduleCard({ subtitle, assetType, noun, refreshKey, siteNames, onSche
         </div>
       ),
     },
-    { key: 'siteId', label: 'Site', render: (e) => siteNames[e.siteId] ?? '—' },
+    { key: 'siteId', label: 'Site', wrap: true, render: (e) => siteNames[e.siteId] ?? '—' },
     { key: 'meter', label: 'Measured in', render: (e) => (e.meterType === 'HOURS' ? 'Hours' : 'KM') },
     {
       key: 'currentReading',
@@ -106,7 +107,7 @@ function ScheduleCard({ subtitle, assetType, noun, refreshKey, siteNames, onSche
         ) : (
           <Can resource="MAINTENANCE" action="CREATE">
             <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={() => onSchedule(e)}>
-              Schedule
+              <ActionLabel>Schedule</ActionLabel>
             </button>
           </Can>
         ),
@@ -125,7 +126,7 @@ function ScheduleCard({ subtitle, assetType, noun, refreshKey, siteNames, onSche
         </div>
       }
     >
-      <div className="-mx-5 -my-4">
+      <div className="-mx-4 -my-4 sm:-mx-5">
         {error ? (
           <div className="px-5 py-4">
             <Alert tone="error">{error}</Alert>
@@ -191,8 +192,8 @@ export default function PreventiveMaintenancePage() {
   const activeSchedule = SCHEDULE_TABS.find((t) => t.value === scheduleTab);
 
   const openColumns = [
-    { key: 'asset', label: 'Asset', render: (r) => <AssetCell record={r} /> },
-    { key: 'reportedAt', label: 'Scheduled', render: (r) => formatDateTime(r.reportedAt) },
+    { key: 'asset', label: 'Asset', wrap: 'wide', render: (r) => <AssetCell record={r} /> },
+    { key: 'reportedAt', label: 'Scheduled', render: (r) => <DateTimeCell value={r.reportedAt} /> },
     { key: 'stage', label: 'Stage', render: (r) => <StageBadge stage={r.stage} /> },
     { key: 'description', label: 'Work', wrap: true, render: (r) => <span className="line-clamp-2 max-w-xs">{r.description}</span> },
     { key: 'performedBy', label: 'Performed by', render: (r) => r.performedBy ?? '—' },
@@ -203,7 +204,7 @@ export default function PreventiveMaintenancePage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Preventive Maintenance</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Preventive Maintenance</PageTitle>
           <p className="mt-1 text-steel-500">
             Services due by meter reading — kilometres for light vehicles, operating hours for heavy vehicles and machinery.
           </p>
@@ -221,7 +222,7 @@ export default function PreventiveMaintenancePage() {
       ) : (
         <>
           <Card title="Open preventive work" subtitle="Scheduled or in progress. Completing one records the meter reading and sets the next service target.">
-            <div className="-mx-5 -my-4">
+            <div className="-mx-4 -my-4 sm:-mx-5">
               <Table columns={openColumns} rows={openWork} getRowKey={(r) => r.id} emptyMessage="No preventive work is open." />
             </div>
           </Card>

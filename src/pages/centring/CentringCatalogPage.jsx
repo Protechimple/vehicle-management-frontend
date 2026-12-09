@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import useLastValidPage from '../../hooks/useLastValidPage';
 
@@ -30,7 +30,7 @@ const TABS = {
     noun: 'category',
     hint: 'Main groups, e.g. Plates, Props.',
     empty: 'No categories yet. Start here: add your first category, e.g. Plates.',
-    columns: [{ key: 'categoryName', label: 'Category', render: (r) => <span className="font-semibold text-steel-900">{r.categoryName}</span> }],
+    columns: [{ key: 'categoryName', label: 'Category', wrap: true, render: (r) => <span className="font-semibold text-steel-900">{r.categoryName}</span> }],
     blank: () => ({ categoryName: '' }),
     fromRecord: (r) => ({ categoryName: r.categoryName }),
     fields: [{ name: 'categoryName', label: 'Category name', required: true, placeholder: 'e.g. Plates', max: 100 }],
@@ -43,8 +43,8 @@ const TABS = {
     empty: 'No sub categories yet. Add one under each category.',
     filterByCategory: true,
     columns: [
-      { key: 'subCategoryName', label: 'Sub category', render: (r) => <span className="font-semibold text-steel-900">{r.subCategoryName}</span> },
-      { key: 'categoryName', label: 'Category' },
+      { key: 'subCategoryName', label: 'Sub category', wrap: true, render: (r) => <span className="font-semibold text-steel-900">{r.subCategoryName}</span> },
+      { key: 'categoryName', label: 'Category', wrap: true },
     ],
     blank: () => ({ categoryId: '', subCategoryName: '' }),
     fromRecord: (r) => ({ categoryId: String(r.categoryId), subCategoryName: r.subCategoryName }),
@@ -72,8 +72,8 @@ const TABS = {
     empty: 'No items yet. Add the material you keep, under its sub category.',
     filterByCategory: true,
     columns: [
-      { key: 'itemName', label: 'Item', render: (r) => <span className="font-semibold text-steel-900">{r.itemName}</span> },
-      { key: 'categoryName', label: 'Category' },
+      { key: 'itemName', label: 'Item', wrap: true, render: (r) => <span className="font-semibold text-steel-900">{r.itemName}</span> },
+      { key: 'categoryName', label: 'Category', wrap: true },
       { key: 'subCategoryName', label: 'Sub category' },
       { key: 'unit', label: 'Unit' },
     ],
@@ -92,8 +92,8 @@ const TABS = {
     hint: 'Who you buy material from.',
     empty: 'No suppliers yet. Add the suppliers you buy from.',
     columns: [
-      { key: 'supplierName', label: 'Supplier', render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
-      { key: 'contactPerson', label: 'Contact person', render: (r) => r.contactPerson ?? '—' },
+      { key: 'supplierName', label: 'Supplier', wrap: true, render: (r) => <span className="font-semibold text-steel-900">{r.supplierName}</span> },
+      { key: 'contactPerson', label: 'Contact person', wrap: true, render: (r) => r.contactPerson ?? '—' },
       { key: 'phone', label: 'Phone', render: (r) => r.phone ?? '—' },
       { key: 'gstNumber', label: 'GST no.', render: (r) => r.gstNumber ?? '—' },
     ],
@@ -352,7 +352,7 @@ export default function CentringCatalogPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-steel-900">Centring Catalog</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Centring Catalog</PageTitle>
         <p className="mt-1 text-steel-500">Add in this order: Categories → Sub Categories → Units → Items. Suppliers any time.</p>
       </div>
       <Tabs tabs={TAB_LIST} active={tab} onChange={(value) => setParams({ tab: value }, { replace: true })} />

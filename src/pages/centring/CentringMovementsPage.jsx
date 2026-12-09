@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { centringApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -23,6 +23,7 @@ import {
   useCentringSites,
 } from '../../components/centring/centringCommon';
 import { formatCurrency, formatDateOnly } from '../../config/fuel';
+import { ValueChip, groupNeighboursByRate } from '../../components/BatchCost';
 
 // All the items of a movement added up. Items counted in different units are totalled per unit, e.g. "20 Nos + 5 Sqm".
 function totalQuantity(entry) {
@@ -38,6 +39,60 @@ function totalQuantity(entry) {
       return `${rounded < 0 ? '−' : ''}${formatQuantity(Math.abs(rounded), unit)}`;
     })
     .join(' + ');
+}
+
+// The rates incl. GST of a movement, never an average: one value per purchase rate of each item, with the quantity
+// at it. Neighbouring batches at the same rate count once.
+function unitCostValues(entry) {
+  const many = entry.lines.length > 1;
+  return entry.lines.flatMap((l, lineIndex) =>
+    groupNeighboursByRate(l.batches ?? []).map((g, index) => ({ key: `${lineIndex}-${index}`, item: many ? l.itemName : null, rate: g.unitCost, quantity: g.quantity }))
+  );
+}
+
+// A value as everywhere in Centring — "₹1,652.00 (5)" — with its item's name above it when the movement has several.
+function UnitCostValue({ value, children }) {
+  return (
+    <div className="flex flex-col items-end">
+      {value.item && <span className="block max-w-36 truncate text-xs text-steel-500">{value.item}</span>}
+      <div className="flex items-center gap-1.5">
+        <ValueChip rate={value.rate} quantity={value.quantity} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Unit cost incl. GST of the movement: the first value only, and "+N more" beside it to open the rest in place.
+function UnitCostCell({ entry }) {
+  const [open, setOpen] = useState(false);
+  const values = unitCostValues(entry);
+  if (values.length === 0) return <span className="text-steel-400">—</span>;
+  const shown = open ? values : values.slice(0, 1);
+  const toggle = values.length > 1 && (
+    <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs font-semibold whitespace-nowrap text-brand-600 hover:underline">
+      {open ? 'Less' : `+${values.length - 1} more`}
+    </button>
+  );
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {shown.map((value, index) => (
+        <UnitCostValue key={value.key} value={value}>
+          {index === shown.length - 1 && toggle}
+        </UnitCostValue>
+      ))}
+    </div>
+  );
+}
+
+// The same for the printed report: every value on a line of its own, as "₹1,652.00 (5)", with no batch references.
+function unitCostText(entry) {
+  const values = unitCostValues(entry);
+  if (values.length === 0) return '—';
+  return values.map((value) => {
+    const text = `${formatCurrency(value.rate)} (${Number(value.quantity).toLocaleString('en-IN', { maximumFractionDigits: 3 })})`;
+    return value.item ? `${value.item}: ${text}` : text;
+  });
 }
 
 const itemCount = (entry) => `${entry.lines.length} ${entry.lines.length === 1 ? 'item' : 'items'}`;
@@ -118,10 +173,11 @@ export default function CentringMovementsPage() {
       label: 'Date',
       render: (r) => <EntryDateCell entry={r} by={r.createdByName ?? '—'} />,
     },
-    { key: 'site', label: 'Site', render: (r) => <span className="block max-w-44 min-w-24 whitespace-normal">{entryPlace(r)}</span> },
+    { key: 'site', label: 'Site', wrap: true, render: (r) => <span className="block max-w-44 min-w-24 whitespace-normal">{entryPlace(r)}</span> },
     {
       key: 'details',
       label: 'Details',
+      wrap: 'wide',
       render: (r) => (
         <div className="flex max-w-56 min-w-28 flex-col items-start gap-1">
           <span className="text-sm wrap-break-word whitespace-normal text-steel-700">{entryDetail(r) || (r.entryType === 'dispatch' ? '' : '—')}</span>
@@ -142,6 +198,9 @@ export default function CentringMovementsPage() {
         </div>
       ),
     },
+    ...(seesCost
+      ? [{ key: 'unitCost', label: 'Unit cost (incl. GST)', align: 'right', render: (r) => <UnitCostCell entry={r} /> }]
+      : []),
     ...(seesCost
       ? [{ key: 'amount', label: 'Amount', align: 'right', render: (r) => (r.totalAmount == null ? <span className="text-steel-400">—</span> : <span className="whitespace-nowrap tabular-nums">{formatCurrency(r.totalAmount)}</span>) }]
       : []),
@@ -183,13 +242,13 @@ export default function CentringMovementsPage() {
           getRowKey: (e) => e.id,
           emptyMessage: 'No movements match these filters.',
           columns: [
-            { key: 'reference', label: 'Reference', width: '13%', render: (e) => [e.entryNumber, ENTRY_TYPES[e.entryType]?.label] },
-            { key: 'date', label: 'Date', width: '13%', render: (e) => entryDateTime(e) },
-            { key: 'site', label: 'Site', width: seesCost ? '18%' : '21%', render: (e) => entryPlace(e) },
+            { key: 'reference', label: 'Reference', width: seesCost ? '11%' : '13%', render: (e) => [e.entryNumber, ENTRY_TYPES[e.entryType]?.label] },
+            { key: 'date', label: 'Date', width: seesCost ? '11%' : '13%', render: (e) => entryDateTime(e) },
+            { key: 'site', label: 'Site', width: seesCost ? '14%' : '21%', render: (e) => entryPlace(e) },
             {
               key: 'details',
               label: 'Details',
-              width: seesCost ? '19%' : '24%',
+              width: seesCost ? '15%' : '24%',
               render: (e) =>
                 e.entryType === 'dispatch'
                   ? [entryDetail(e), dispatchStatusLabel(e)].filter(Boolean)
@@ -201,11 +260,12 @@ export default function CentringMovementsPage() {
               key: 'quantity',
               label: 'Total quantity',
               align: 'right',
-              width: seesCost ? '13%' : '16%',
+              width: seesCost ? '11%' : '16%',
               render: (e) => (e.lines.length > 1 ? [totalQuantity(e), itemCount(e)] : totalQuantity(e)),
             },
+            ...(seesCost ? [{ key: 'unitCost', label: 'Unit cost (incl. GST)', align: 'right', width: '16%', render: (e) => unitCostText(e) }] : []),
             ...(seesCost ? [{ key: 'amount', label: 'Amount', align: 'right', width: '11%', render: (e) => (e.totalAmount == null ? '—' : formatCurrency(e.totalAmount)) }] : []),
-            { key: 'by', label: 'By', width: '13%', render: (e) => e.createdByName ?? '—' },
+            { key: 'by', label: 'By', width: seesCost ? '11%' : '13%', render: (e) => e.createdByName ?? '—' },
           ],
         },
       ],
@@ -216,14 +276,14 @@ export default function CentringMovementsPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Centring Movements</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Centring Movements</PageTitle>
           <p className="mt-1 text-steel-500">Everything that happened to centring stock at your sites: bought, dispatched, scrapped, adjusted, or issued to workers and returned.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />
           {NEW_ENTRY_TYPES.map(([type, meta]) => (
             <Can key={type} resource="CENTRING" action={meta.action}>
-              <Button as={Link} to={`/centring/${type}/new`} variant="secondary">
+              <Button as={Link} to={`/centring/${type}/new`} variant="secondary" icon={meta.icon}>
                 {meta.button}
               </Button>
             </Can>

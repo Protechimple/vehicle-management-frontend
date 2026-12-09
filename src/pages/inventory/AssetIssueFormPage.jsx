@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { assetIssuesApi, vehiclesApi, machineryApi, itemsApi, stockApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, PageTitle, ActionLabel } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, machineryLabel } from '../../config/fuel';
@@ -166,7 +166,7 @@ export default function AssetIssueFormPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">New asset issue</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">New asset issue</PageTitle>
         <p className="mt-1 text-steel-500">Stock decreases immediately — there's no separate confirm step.</p>
       </div>
 
@@ -353,7 +353,7 @@ export default function AssetIssueFormPage() {
                               className="rounded px-2 py-1 text-sm font-semibold text-danger-600 hover:bg-danger-50"
                               onClick={() => removeLine(index)}
                             >
-                              Remove
+                              <ActionLabel>Remove</ActionLabel>
                             </button>
                           )}
                         </div>

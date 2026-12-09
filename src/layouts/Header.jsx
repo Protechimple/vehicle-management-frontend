@@ -5,9 +5,12 @@ import BrandingButton from '../components/BrandingButton';
 import ThemeToggle from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
+import { Menu } from 'lucide-react';
 
 // On phones (below `sm`) the theme toggle and branding button live in the
 // sidebar drawer instead, so the organization name and title get the room.
+// The dashboard title sits centred only from `xl` up: on narrower headers (tablets, and laptops with the sidebar
+// open) the profile and Sign out need that room and used to cover it, so there it shows under the organization name.
 export default function Header({ onToggleSidebar }) {
   const { user, organization, logOut } = useAuth();
   const { branding, logoUrl } = useBranding();
@@ -33,7 +36,7 @@ export default function Header({ onToggleSidebar }) {
   }, []);
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-steel-200 bg-surface px-4 py-2 sm:h-16 sm:gap-4 sm:px-6 sm:py-0 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)]">
+    <header ref={headerRef} className="sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-steel-200 bg-surface px-4 py-2 sm:h-16 sm:gap-4 sm:px-6 sm:py-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(max-content,1fr)]">
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
         <button
           type="button"
@@ -41,7 +44,7 @@ export default function Header({ onToggleSidebar }) {
           aria-label="Toggle navigation"
           className="shrink-0 rounded border border-steel-200 px-2.5 py-1.5 text-steel-600 hover:bg-steel-50 lg:hidden"
         >
-          <span aria-hidden="true">☰</span>
+          <Menu aria-hidden="true" className="size-5" />
         </button>
 
         {logoUrl && (
@@ -62,7 +65,7 @@ export default function Header({ onToggleSidebar }) {
           {title && (
             <p
               title={title}
-              className="mt-0.5 line-clamp-2 text-xs font-semibold wrap-break-word text-orange-600 sm:mt-0 sm:block sm:truncate md:hidden dark:text-orange-400"
+              className="mt-0.5 line-clamp-2 text-xs font-semibold wrap-break-word text-orange-600 sm:mt-0 sm:block sm:truncate xl:hidden dark:text-orange-400"
             >
               {title}
             </p>
@@ -70,7 +73,7 @@ export default function Header({ onToggleSidebar }) {
         </div>
       </div>
 
-      <div className="hidden min-w-0 justify-center md:flex">
+      <div className="hidden min-w-0 justify-center xl:flex">
         {title && (
           <p
             title={title}
@@ -81,7 +84,7 @@ export default function Header({ onToggleSidebar }) {
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:justify-self-end">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3 xl:justify-self-end">
         <ThemeToggle className="hidden sm:inline-flex" />
         <BrandingButton className="hidden sm:inline-flex" />
 
@@ -90,13 +93,14 @@ export default function Header({ onToggleSidebar }) {
           title="My profile"
           className="hidden rounded px-1.5 py-0.5 text-right leading-tight transition-colors hover:bg-steel-100 sm:block"
         >
-          <p className="text-sm font-semibold text-steel-900">{user?.name}</p>
-          <p className="text-xs text-steel-500">{user?.email}</p>
+          <p className="max-w-48 truncate text-sm font-semibold text-steel-900">{user?.name}</p>
+          <p className="max-w-48 truncate text-xs text-steel-500">{user?.email}</p>
         </Link>
 
         <RoleBadge role={user?.role} />
 
-        <Button variant="secondary" size="sm" onClick={logOut}>
+        {/* The icon gives way on the narrowest phones, where the organization name needs the room. */}
+        <Button variant="secondary" size="sm" onClick={logOut} className="whitespace-nowrap max-[359px]:[&>svg]:hidden">
           Sign out
         </Button>
       </div>

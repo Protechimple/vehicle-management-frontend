@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import { externalFuelApi, siteFuelStockApi, sitesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import {
   EXTERNAL_CATEGORY,
@@ -57,16 +57,6 @@ function partyNameError(value) {
   const name = tidy(value);
   if (!name) return 'Enter the party or company name.';
   return /\p{L}/u.test(name) ? undefined : "Party / company name can't be only numbers. Enter a name.";
-}
-
-function Figure({ label, value, tone = 'text-steel-900' }) {
-  return (
-    // The label (it can hold a long site name) may wrap on narrow phones; the figure itself stays on one line.
-    <span className="wrap-break-word">
-      <span className="text-steel-500">{label} </span>
-      <span className={`font-semibold whitespace-nowrap tabular-nums ${tone}`}>{value}</span>
-    </span>
-  );
 }
 
 export default function ExternalFuelFormPage() {
@@ -268,9 +258,9 @@ export default function ExternalFuelFormPage() {
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
         {backLink}
-        <h1 className="mt-1 text-xl font-semibold wrap-break-word text-steel-900">
+        <PageTitle className="mt-1 text-xl font-semibold wrap-break-word text-steel-900">
           {isEdit ? `Edit external fuel entry ${existing.entryNumber}` : 'Record external vehicle fuel'}
-        </h1>
+        </PageTitle>
       </div>
 
       <Card>
@@ -329,19 +319,20 @@ export default function ExternalFuelFormPage() {
             </Field>
 
             {showFigures && (
-              <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 rounded border border-steel-200 bg-steel-50 px-3 py-2 text-sm sm:col-span-2 lg:col-span-3">
+              <SummaryTiles className="mb-3 sm:col-span-2 lg:col-span-3">
                 {!isEdit && (
                   <>
-                    <Figure
-                      label={`In stock${siteName ? ` at ${siteName}` : ''}:`}
+                    <SummaryTile
+                      surface="bg-steel-50"
+                      label={`In stock${siteName ? ` at ${siteName}` : ''}`}
                       value={formatLitres(stock.quantityOnHand)}
                       tone={stock.quantityOnHand > 0 ? 'text-steel-900' : 'text-danger-600'}
                     />
-                    <Figure label="Avg. cost / L:" value={stock.quantityOnHand > 0 ? formatCurrency(stock.averageCost) : '—'} />
+                    <SummaryTile surface="bg-steel-50" label="Avg. cost / L" value={stock.quantityOnHand > 0 ? formatCurrency(stock.averageCost) : '—'} />
                   </>
                 )}
-                <Figure label={isEdit ? 'Value:' : 'Estimated value:'} value={formatCurrency(estimatedValue)} />
-              </div>
+                <SummaryTile surface="bg-steel-50" label={isEdit ? 'Value' : 'Estimated value'} value={formatCurrency(estimatedValue)} />
+              </SummaryTiles>
             )}
 
             <Field label="Vehicle number" required error={errors.vehicleNumber}>

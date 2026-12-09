@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listAll, maintenanceApi } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import MaintenanceDialogs from '../../components/maintenance/MaintenanceDialogs';
 import {
   AssetCell,
   AssetPrintCell,
+  DateTimeCell,
   DowntimeCell,
   RowActions,
   StageBadge,
@@ -163,13 +164,13 @@ export default function MaintenanceHistoryPage() {
   }
 
   const columns = [
-    { key: 'reportedAt', label: 'Reported', sortable: true, render: (r) => formatDateTime(r.reportedAt) },
-    { key: 'asset', label: 'Asset', render: (r) => <AssetCell record={r} /> },
+    { key: 'reportedAt', label: 'Reported', sortable: true, render: (r) => <DateTimeCell value={r.reportedAt} /> },
+    { key: 'asset', label: 'Asset', wrap: 'wide', render: (r) => <AssetCell record={r} /> },
     { key: 'type', label: 'Type', render: (r) => <TypeBadge type={r.type} /> },
     { key: 'stage', label: 'Stage', render: (r) => <StageBadge stage={r.stage} /> },
     { key: 'description', label: 'Description', wrap: true, render: (r) => <span className="line-clamp-2 max-w-xs">{r.description}</span> },
-    { key: 'siteId', label: 'Site', render: (r) => r.siteName ?? siteNames[r.siteId] ?? '—' },
-    { key: 'completedAt', label: 'Completed', sortable: true, render: (r) => formatDateTime(r.completedAt) },
+    { key: 'siteId', label: 'Site', wrap: true, render: (r) => r.siteName ?? siteNames[r.siteId] ?? '—' },
+    { key: 'completedAt', label: 'Completed', sortable: true, render: (r) => <DateTimeCell value={r.completedAt} /> },
     { key: 'downtimeMinutes', label: 'Downtime', sortable: true, render: (r) => <DowntimeCell record={r} now={now} /> },
     {
       key: 'meterReading',
@@ -191,7 +192,7 @@ export default function MaintenanceHistoryPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Maintenance History</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Maintenance History</PageTitle>
           <p className="mt-1 text-steel-500">Every preventive service and breakdown, newest first.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

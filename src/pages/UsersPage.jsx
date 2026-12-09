@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usersApi, sitesApi, listAll } from '../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, RoleBadge, Select, Spinner, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, RoleBadge, Select, Spinner, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel, SummaryTiles, SummaryTile } from '../components/ui';
+import { TABLE_TEXT, TD_CLASS, TH_CLASS } from '../components/ui/Table';
 import MemberAccessDialog from '../components/access/MemberAccessDialog';
 import { MEMBER_ROLES, MULTI_SITE_ROLES, roleLabel } from '../config/permissions';
 import { NewPasswordFields, useFormFields, validateNewPassword } from '../components/profile/AccountForms';
+import { Ellipsis } from 'lucide-react';
 
 const ROLE_SUMMARIES = {
   site_manager: 'Covers one or more sites and sees the people who report to them.',
@@ -311,6 +313,19 @@ function initialsOf(name = '') {
     .join('');
 }
 
+// An e-mail address that, when it has to wrap, breaks after the "@" rather than mid-word.
+function emailWithBreak(email) {
+  const at = email?.indexOf('@') ?? -1;
+  if (at < 0) return email;
+  return (
+    <>
+      {email.slice(0, at + 1)}
+      <wbr />
+      {email.slice(at + 1)}
+    </>
+  );
+}
+
 function SiteChips({ siteIds, siteNames }) {
   if (!siteIds?.length) return <span className="text-xs font-medium text-danger-600">No site</span>;
   const shown = siteIds.slice(0, 1);
@@ -318,7 +333,7 @@ function SiteChips({ siteIds, siteNames }) {
   return (
     <span className="flex flex-wrap gap-1" title={siteIds.map((id) => siteNames[id] ?? `Site #${id}`).join(', ')}>
       {shown.map((id) => (
-        <span key={id} className="max-w-32 truncate rounded bg-steel-100 px-1.5 py-0.5 text-xs text-steel-700">
+        <span key={id} className="max-w-40 rounded bg-steel-100 px-1.5 py-0.5 text-xs wrap-break-word text-steel-700">
           {siteNames[id] ?? `Site #${id}`}
         </span>
       ))}
@@ -404,7 +419,7 @@ function MoreActions({ member, onPassword, onStatus }) {
           open ? 'border-brand-500 bg-steel-50' : 'border-steel-200 bg-surface'
         }`}
       >
-        <span aria-hidden="true">⋯</span>
+        <Ellipsis aria-hidden="true" className="size-4" />
       </button>
       {open && place && (
         <div
@@ -413,7 +428,7 @@ function MoreActions({ member, onPassword, onStatus }) {
           className="z-30 w-44 overflow-hidden rounded border border-steel-200 bg-surface py-1 shadow-lg ring-1 ring-black/5"
         >
           <button type="button" role="menuitem" className={`${item} text-steel-700`} onClick={() => choose(onPassword)}>
-            Set new password
+            <ActionLabel>Set new password</ActionLabel>
           </button>
           <button
             type="button"
@@ -421,7 +436,7 @@ function MoreActions({ member, onPassword, onStatus }) {
             className={`${item} ${member.status === 'active' ? 'text-danger-600' : 'text-success-600'}`}
             onClick={() => choose(onStatus)}
           >
-            {member.status === 'active' ? 'Deactivate' : 'Reactivate'}
+            <ActionLabel>{member.status === 'active' ? 'Deactivate' : 'Reactivate'}</ActionLabel>
           </button>
         </div>
       )}
@@ -431,18 +446,6 @@ function MoreActions({ member, onPassword, onStatus }) {
 
 // A deactivated user's details are shown faded; their status and actions stay at full strength.
 const dim = (member) => (member.status === 'active' ? '' : 'opacity-60');
-
-function SummaryTile({ label, value, tone }) {
-  return (
-    <div className="flex items-center gap-3 bg-surface px-4 py-3">
-      {tone && <span className={`size-2.5 rounded-full ${tone}`} aria-hidden="true" />}
-      <div className="min-w-0">
-        <div className="truncate text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</div>
-        <div className="text-xl font-semibold text-steel-900 tabular-nums">{value}</div>
-      </div>
-    </div>
-  );
-}
 
 export default function UsersPage() {
   const [accounts, setAccounts] = useState(null);
@@ -527,7 +530,7 @@ export default function UsersPage() {
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Organization users</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Organization users</PageTitle>
           <p className="mt-1 text-steel-500">The Site Managers, Supervisors and Inventory Supervisors who sign in to work at your sites.</p>
         </div>
         <Button onClick={() => setDialog({ kind: 'create' })}>Add user</Button>
@@ -536,16 +539,16 @@ export default function UsersPage() {
       {notice && <Alert tone="success">{notice}</Alert>}
       {loadError && <Alert tone="error">{loadError}</Alert>}
 
-      <section aria-label="Team summary" className="grid grid-cols-2 gap-px overflow-hidden rounded border border-steel-200 bg-steel-200 md:grid-cols-4">
+      <SummaryTiles className="">
         {MEMBER_ROLES.map((role) => (
-          <SummaryTile key={role} label={`${roleLabel(role)}s`} value={members.filter((m) => m.role === role).length} tone={ROLE_TONES[role]} />
+          <SummaryTile key={role} label={`${roleLabel(role)}s`} value={members.filter((m) => m.role === role).length} marker={ROLE_TONES[role]} />
         ))}
         <SummaryTile label="Deactivated" value={members.filter((m) => m.status !== 'active').length} />
-      </section>
+      </SummaryTiles>
 
       <Card>
         <FilterBar
-          base="-mx-5 -mt-4 mb-1 grid gap-3 border-b border-steel-200 px-5 py-3"
+          base="-mx-4 -mt-4 mb-1 grid gap-3 border-b border-steel-200 px-4 py-3 sm:-mx-5 sm:px-5"
           className="sm:grid-cols-2 lg:grid-cols-4"
           activeCount={countActiveFilters(filters, ['role', 'siteId', 'status'])}
           onClear={countActiveFilters(filters, ['search', 'role', 'siteId', 'status']) ? () => setFilters((f) => resetFilters(f, ['search', 'role', 'siteId', 'status'])) : undefined}
@@ -576,16 +579,16 @@ export default function UsersPage() {
 
         {/* Scrolls sideways inside the card when wider than it. `relative` keeps the absolutely positioned "Actions"
             label inside the scroll box; without it the page itself scrolled sideways on phones and tablets. */}
-        <div className="scroll-shadow-x relative -mx-5 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <div className="scroll-shadow-x relative -mx-4 overflow-x-auto sm:-mx-5">
+          <table className={`w-full text-left ${TABLE_TEXT}`}>
             <thead>
-              <tr className="border-b border-steel-200 text-xs font-semibold tracking-wide text-steel-500 uppercase">
-                <th scope="col" className="px-4 py-3">User</th>
-                <th scope="col" className="px-3 py-3">Role</th>
-                <th scope="col" className="px-3 py-3">Sites</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Reports to</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Status · last sign-in</th>
-                <th scope="col" className="px-4 py-3 text-right">
+              <tr className="border-b border-steel-200">
+                <th scope="col" className={TH_CLASS}>User</th>
+                <th scope="col" className={TH_CLASS}>Role</th>
+                <th scope="col" className={TH_CLASS}>Sites</th>
+                <th scope="col" className={TH_CLASS}>Reports to</th>
+                <th scope="col" className={TH_CLASS}>Status · last sign-in</th>
+                <th scope="col" className={`${TH_CLASS} text-right`}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -593,7 +596,7 @@ export default function UsersPage() {
             <tbody className="divide-y divide-steel-100">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-steel-500">
+                  <td colSpan={6} className="px-5 py-12 text-center text-sm text-steel-500">
                     {members.length === 0 ? (
                       <>
                         <p>No users yet besides you.</p>
@@ -609,7 +612,7 @@ export default function UsersPage() {
               ) : (
                 rows.map((m) => (
                   <tr key={m.id} className="hover:bg-steel-50">
-                    <td className={`px-4 py-3 ${dim(m)}`}>
+                    <td className={`${TD_CLASS} ${dim(m)}`}>
                       <div className="flex items-center gap-2.5">
                         <span
                           aria-hidden="true"
@@ -617,13 +620,13 @@ export default function UsersPage() {
                         >
                           {initialsOf(m.name)}
                         </span>
-                        <div className="min-w-0 max-w-40">
-                          <div className="truncate font-medium text-steel-900">{m.name}</div>
-                          <div className="truncate text-xs text-steel-500" title={m.email}>{m.email}</div>
+                        <div className="max-w-52 min-w-28 wrap-anywhere">
+                          <div className="font-medium text-steel-900">{m.name}</div>
+                          <div className="text-xs text-steel-500">{emailWithBreak(m.email)}</div>
                         </div>
                       </div>
                     </td>
-                    <td className={`px-3 py-3 whitespace-nowrap ${dim(m)}`}>
+                    <td className={`${TD_CLASS} whitespace-nowrap ${dim(m)}`}>
                       <RoleBadge role={m.role} />
                       {m.role === 'site_manager' && reportCounts[m.id] > 0 && (
                         <div className="mt-1 text-xs text-steel-500">
@@ -631,15 +634,15 @@ export default function UsersPage() {
                         </div>
                       )}
                     </td>
-                    <td className={`px-3 py-3 ${dim(m)}`}>
+                    <td className={`${TD_CLASS} ${dim(m)}`}>
                       <SiteChips siteIds={m.siteIds} siteNames={siteNames} />
                     </td>
-                    <td className={`px-3 py-3 whitespace-nowrap text-steel-700 ${dim(m)}`}>{names[m.managerId] ?? <span className="text-steel-400">—</span>}</td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className={`${TD_CLASS} whitespace-nowrap ${dim(m)}`}>{names[m.managerId] ?? <span className="text-steel-400">—</span>}</td>
+                    <td className={`${TD_CLASS} whitespace-nowrap`}>
                       <StatusBadge status={m.status} />
                       <div className="mt-1 text-xs text-steel-500">{m.lastLoginAt ? formatDate(m.lastLoginAt) : 'Never signed in'}</div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={TD_CLASS}>
                       <div className="flex justify-end gap-1.5">
                         <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: 'edit', member: m })}>
                           Edit
