@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card } from '../components/ui';
+import { Card, ActionLabel } from '../components/ui';
 
 export default function ForbiddenPage() {
   return (
@@ -10,7 +10,7 @@ export default function ForbiddenPage() {
           to="/dashboard"
           className="mt-4 inline-block font-semibold text-brand-600 hover:underline"
         >
-          Back to dashboard
+          <ActionLabel>Back to dashboard</ActionLabel>
         </Link>
       </Card>
     </div>

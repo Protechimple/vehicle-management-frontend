@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { purchasesApi, assetIssuesApi, stockTransfersApi, stockAdjustmentsApi, listAll } from '../../api/client';
 
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { assetNumber } from '../../config/assetDetails';
+import { ArrowLeftRight, ArrowRightFromLine, ShoppingCart, SlidersHorizontal } from 'lucide-react';
 
 const PAGE_SIZE = 20;
 
@@ -158,10 +159,11 @@ export default function StockMovementsPage() {
     {
       key: 'site',
       label: 'Site',
+      wrap: true,
       // A long site name wraps instead of widening the column.
       render: (r) => <span className="block max-w-56 min-w-32 whitespace-normal">{siteLabel(r, siteNames)}</span>,
     },
-    { key: 'asset', label: 'Asset', render: (r) => r.asset ?? <span className="text-steel-400">—</span> },
+    { key: 'asset', label: 'Asset', wrap: 'wide', render: (r) => r.asset ?? <span className="text-steel-400">—</span> },
     { key: 'details', label: 'Details', wrap: true, render: (r) => r.details || <span className="text-steel-400">—</span> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
     {
@@ -169,7 +171,7 @@ export default function StockMovementsPage() {
       label: '',
       render: (r) => (
         <Link to={r.detailPath} className="font-semibold text-brand-600 hover:underline">
-          View
+          <ActionLabel>View</ActionLabel>
         </Link>
       ),
     },
@@ -209,29 +211,29 @@ export default function StockMovementsPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Stock Movements</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Stock Movements</PageTitle>
           <p className="mt-1 text-steel-500">Everything that's happened to stock: bought in, issued out, moved, or corrected.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />
           <Can resource="PURCHASE" action="CREATE">
-            <Button as={Link} to="/inventory/purchases/new" variant="secondary">
-              + Purchase
+            <Button as={Link} to="/inventory/purchases/new" variant="secondary" icon={ShoppingCart}>
+              Purchase
             </Button>
           </Can>
           <Can resource="ASSET_ISSUE" action="CREATE">
-            <Button as={Link} to="/inventory/asset-issues/new" variant="secondary">
-              + Issue
+            <Button as={Link} to="/inventory/asset-issues/new" variant="secondary" icon={ArrowRightFromLine}>
+              Issue
             </Button>
           </Can>
           <Can resource="STOCK_TRANSFER" action="CREATE">
-            <Button as={Link} to="/inventory/stock-transfers/new" variant="secondary">
-              + Transfer
+            <Button as={Link} to="/inventory/stock-transfers/new" variant="secondary" icon={ArrowLeftRight}>
+              Transfer
             </Button>
           </Can>
           <Can resource="STOCK_ADJUSTMENT" action="CREATE">
-            <Button as={Link} to="/inventory/stock-adjustments/new" variant="secondary">
-              + Adjustment
+            <Button as={Link} to="/inventory/stock-adjustments/new" variant="secondary" icon={SlidersHorizontal}>
+              Adjustment
             </Button>
           </Can>
         </div>

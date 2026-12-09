@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { centringApi, listAll, vehiclesApi } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, PageTitle, ActionLabel } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { ADJUSTMENT_REASONS, ENTRY_TYPES, formatQuantity, itemPath, useCentringSites } from '../../components/centring/centringCommon';
 import { formatCurrency, todayDateOnly } from '../../config/fuel';
+import { X } from 'lucide-react';
 
 const EMPTY_LINE = { itemId: '', quantity: '', countedQuantity: '', unitPrice: '', taxPercent: '', scrapValue: '' };
 
@@ -245,7 +246,7 @@ export default function CentringEntryFormPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">{meta.title}</h1>
+        <PageTitle icon={meta.icon} className="text-xl font-semibold text-steel-900">{meta.title}</PageTitle>
         <p className="mt-1 text-steel-500">{DESCRIPTIONS[type]}</p>
       </div>
 
@@ -403,7 +404,7 @@ export default function CentringEntryFormPage() {
                           </span>
                           {lines.length > 1 && (
                             <button type="button" className="text-sm font-semibold text-danger-600 hover:underline lg:hidden" onClick={() => setLines((ls) => ls.filter((_, i) => i !== index))}>
-                              Remove
+                              <ActionLabel>Remove</ActionLabel>
                             </button>
                           )}
                         </div>
@@ -466,11 +467,12 @@ export default function CentringEntryFormPage() {
                           <div className="min-w-0 lg:text-right">
                             <span className={cellLabel}>{counting ? 'System shows' : 'Available'}</span>
                             <div className="text-sm text-steel-700 tabular-nums">{item ? formatQuantity(have, item.unit) : '—'}</div>
-                            {/* Stock found of an item the site holds none of: its rate is needed only if it never came to this site. */}
-                            {counting && item && have <= 0 && Number(line.countedQuantity) > 0 && (
+                            {/* Stock found on a count is valued at the rate of the last purchase batch that came to this site; a
+                                rate is needed only if no purchased batch of the item ever came here. */}
+                            {counting && item && line.countedQuantity !== '' && Number(line.countedQuantity) > have && (
                               <div className="mt-1">
                                 <label htmlFor={`${rowId}-rate`} className="block text-xs text-steel-500">
-                                  Rate, if it has never been at this site
+                                  Rate, if never purchased for this site
                                 </label>
                                 <Input
                                   id={`${rowId}-rate`}
@@ -516,7 +518,7 @@ export default function CentringEntryFormPage() {
                               className="rounded px-1.5 py-0.5 text-steel-500 hover:bg-danger-50 hover:text-danger-600"
                               onClick={() => setLines((ls) => ls.filter((_, i) => i !== index))}
                             >
-                              ✕
+                              <X aria-hidden="true" className="size-4" />
                             </button>
                           )}
                         </div>
@@ -528,7 +530,7 @@ export default function CentringEntryFormPage() {
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
                     <Button type="button" variant="secondary" disabled={!canAddLine} onClick={addLine}>
-                      + Add another item
+                      Add another item
                     </Button>
                     {!canAddLine && (
                       <span className="text-xs text-steel-500">

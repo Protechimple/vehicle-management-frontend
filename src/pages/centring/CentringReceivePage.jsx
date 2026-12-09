@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { centringApi } from '../../api/client';
-import { Alert, BackLink, Button, Card, Field, Input, Spinner } from '../../components/ui';
+import { Alert, BackLink, Button, Card, Field, Input, Spinner, PageTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { coversSite, entryDateTime, formatQuantity, vehicleText } from '../../components/centring/centringCommon';
 import { todayDateOnly } from '../../config/fuel';
@@ -84,7 +84,7 @@ export default function CentringReceivePage() {
     <div className="mx-auto max-w-5xl">
       <div className="mb-3">
         <BackLink to={`/centring/movements/${id}`} label={entry.entryNumber} />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">Receive {entry.entryNumber}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">Receive {entry.entryNumber}</PageTitle>
         <p className="mt-1 text-steel-500">Count what arrived at {entry.siteName}. Only what arrived is added to its stock; anything short is recorded as missing.</p>
       </div>
 

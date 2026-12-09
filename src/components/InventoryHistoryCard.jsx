@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { assetIssuesApi } from '../api/client';
-import { Alert, Badge, Card, Pagination, Spinner, Table } from './ui';
+import { Alert, Badge, Card, Pagination, Spinner, Table, ActionLabel } from './ui';
+import { BatchCostButtonCell } from './BatchCost';
 
 const PAGE_SIZE = 10;
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
@@ -48,7 +49,7 @@ export default function InventoryHistoryCard({ assetType, assetId }) {
         r.first ? new Date(r.issue.issueDateTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '',
     },
     { key: 'issueNumber', label: 'Issue', render: (r) => (r.first ? r.issue.issueNumber : '') },
-    { key: 'itemName', label: 'Item', render: (r) => r.line.itemName ?? '—' },
+    { key: 'itemName', label: 'Item', wrap: true, render: (r) => r.line.itemName ?? '—' },
     { key: 'issuedQuantity', label: 'Issued', render: (r) => <span className="tabular-nums">{formatQuantity(r.line.issuedQuantity)}</span> },
     {
       key: 'reversedQuantity',
@@ -60,8 +61,17 @@ export default function InventoryHistoryCard({ assetType, assetId }) {
           <span className="text-steel-400">—</span>
         ),
     },
-    { key: 'unitCost', label: 'Unit cost (incl. tax)', render: (r) => <span className="tabular-nums">{currency.format(r.line.unitCost)}</span> },
+    {
+      key: 'unitCost',
+      label: 'Unit cost (incl. tax)',
+      render: (r) => ((r.line.batches ?? []).length > 1 ? <span className="text-xs text-steel-500">Batch-wise →</span> : <span className="tabular-nums">{currency.format(r.line.unitCost)}</span>),
+    },
     { key: 'totalCost', label: 'Total cost (incl. tax)', render: (r) => <span className="tabular-nums">{currency.format(r.line.totalCost)}</span> },
+    {
+      key: 'batches',
+      label: 'Purchase batch',
+      render: (r) => <BatchCostButtonCell batches={r.line.batches} title={`${r.issue.issueNumber} — ${r.line.itemName ?? ''}`} purchasePath={(b) => `/inventory/purchases/${b.purchaseId}`} />,
+    },
     { key: 'status', label: 'Status', render: (r) => (r.first ? <StatusBadge status={r.issue.status} /> : '') },
     {
       key: 'actions',
@@ -69,7 +79,7 @@ export default function InventoryHistoryCard({ assetType, assetId }) {
       render: (r) =>
         r.first ? (
           <Link to={`/inventory/asset-issues/${r.issue.id}`} className="font-semibold text-brand-600 hover:underline">
-            View
+            <ActionLabel>View</ActionLabel>
           </Link>
         ) : (
           ''

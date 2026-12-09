@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { centringApi } from '../../api/client';
 import { Badge } from '../ui';
 import { formatCurrency, formatDateOnly, formatNumber } from '../../config/fuel';
+import { ArrowRightFromLine, Recycle, Send, ShoppingCart, SlidersHorizontal } from 'lucide-react';
 
 // The reasons a user picks for an adjustment. "Found" is made by the system when missing material of a dispatch turns up.
 export const ADJUSTMENT_REASONS = ['Lost', 'Stock count'];
@@ -10,11 +11,11 @@ export const ADJUSTMENT_REASONS = ['Lost', 'Stock count'];
 // adjustments correct a site's stock. At a site, material is issued from the store to the workers and returned.
 // A return has no button of its own: it is recorded from its issue.
 export const ENTRY_TYPES = {
-  purchase: { label: 'Purchase', button: '+ Purchase', title: 'New purchase', action: 'PURCHASE', tone: 'success', submit: 'Save purchase' },
-  dispatch: { label: 'Dispatch', button: '+ Dispatch', title: 'New dispatch', action: 'DISPATCH', tone: 'warning', submit: 'Save dispatch' },
-  scrap: { label: 'Scrap', button: '+ Scrap', title: 'New scrap', action: 'SCRAP', tone: 'danger', submit: 'Save scrap' },
-  adjustment: { label: 'Adjustment', button: '+ Adjustment', title: 'New adjustment', action: 'ADJUST', tone: 'brand', submit: 'Save adjustment' },
-  issue: { label: 'Issue', button: '+ Issue', title: 'Issue to workers', action: 'ISSUE', tone: 'brand', submit: 'Save issue' },
+  purchase: { label: 'Purchase', button: 'Purchase', icon: ShoppingCart, title: 'New purchase', action: 'PURCHASE', tone: 'success', submit: 'Save purchase' },
+  dispatch: { label: 'Dispatch', button: 'Dispatch', icon: Send, title: 'New dispatch', action: 'DISPATCH', tone: 'warning', submit: 'Save dispatch' },
+  scrap: { label: 'Scrap', button: 'Scrap', icon: Recycle, title: 'New scrap', action: 'SCRAP', tone: 'danger', submit: 'Save scrap' },
+  adjustment: { label: 'Adjustment', button: 'Adjustment', icon: SlidersHorizontal, title: 'New adjustment', action: 'ADJUST', tone: 'brand', submit: 'Save adjustment' },
+  issue: { label: 'Issue', button: 'Issue', icon: ArrowRightFromLine, title: 'Issue to workers', action: 'ISSUE', tone: 'brand', submit: 'Save issue' },
   return: { label: 'Return', button: null, title: 'Return', action: 'RETURN', tone: 'success', submit: null },
   // Material used up at work (cement and the like), recorded on a return.
   consume: { label: 'Used', button: null, title: 'Used at work', action: 'RETURN', tone: 'neutral', submit: null },

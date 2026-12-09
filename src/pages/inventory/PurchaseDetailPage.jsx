@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { purchasesApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import { formatCurrency, formatDateOnly, todayDateOnly } from '../../config/fuel';
 
@@ -111,7 +111,7 @@ export default function PurchaseDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
         <Link to="/inventory/movements" state={{ type: 'PURCHASE' }} className="font-semibold text-brand-600 hover:underline">
-          Back to purchases
+          <ActionLabel>Back to purchases</ActionLabel>
         </Link>
       </div>
     );
@@ -124,7 +124,7 @@ export default function PurchaseDetailPage() {
   const isClosed = purchase.status === 'closed';
 
   const itemColumns = [
-    { key: 'itemId', label: 'Item', render: (row) => row.itemName ?? '—' },
+    { key: 'itemId', label: 'Item', wrap: true, render: (row) => row.itemName ?? '—' },
     { key: 'purchasedQuantity', label: 'Ordered', align: 'right', render: (row) => qty(row.purchasedQuantity, row.uomName) },
     { key: 'receivedQuantity', label: 'Received', align: 'right', render: (row) => qty(row.receivedQuantity, row.uomName) },
     {
@@ -149,7 +149,7 @@ export default function PurchaseDetailPage() {
 
   const receiptColumns = [
     { key: 'date', label: 'Received on', render: (r) => new Date(r.receivedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) },
-    { key: 'item', label: 'Item', render: (r) => r.itemName ?? '—' },
+    { key: 'item', label: 'Item', wrap: true, render: (r) => r.itemName ?? '—' },
     { key: 'quantity', label: 'Quantity', align: 'right', render: (r) => qty(r.quantity, r.uomName) },
     { key: 'unitCost', label: 'Unit cost (incl. GST)', align: 'right', render: (r) => formatCurrency(r.unitCost) },
     { key: 'totalCost', label: 'Value', align: 'right', render: (r) => formatCurrency(r.totalCost) },
@@ -163,7 +163,7 @@ export default function PurchaseDetailPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/inventory/movements" state={{ type: 'PURCHASE' }} label="All purchases" />
-          <h1 className="mt-1 text-xl font-semibold text-steel-900">{purchase.purchaseNumber}</h1>
+          <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{purchase.purchaseNumber}</PageTitle>
           <div className="mt-1">
             <StatusBadge status={purchase.status} />
           </div>
@@ -251,9 +251,9 @@ export default function PurchaseDetailPage() {
           </Field>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-[0.8125rem] leading-5">
             <thead>
-              <tr className="border-b border-steel-200 text-left text-xs font-semibold tracking-wide text-steel-500 uppercase">
+              <tr className="border-b border-steel-200 text-left text-[0.6875rem] leading-4 font-semibold tracking-wide text-steel-500 uppercase">
                 <th className="py-2 pr-3">Item</th>
                 <th className="py-2 pr-3 text-right">Ordered</th>
                 <th className="py-2 pr-3 text-right">Already received</th>

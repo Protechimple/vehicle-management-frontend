@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { vehiclesApi } from '../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../components/ui';
 import Can from '../components/Can';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
@@ -130,6 +130,7 @@ export default function VehiclesListPage() {
     {
       key: 'currentSiteId',
       label: 'Site',
+      wrap: true,
       render: (v) => siteNames[v.currentSiteId] ?? '—',
     },
     {
@@ -137,7 +138,7 @@ export default function VehiclesListPage() {
       label: '',
       render: (v) => (
         <Link to={`/vehicles/${v.id}`} className="font-semibold text-brand-600 hover:underline">
-          View
+          <ActionLabel>View</ActionLabel>
         </Link>
       ),
     },
@@ -147,7 +148,7 @@ export default function VehiclesListPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-steel-900">
+          <PageTitle className="flex items-center gap-2 text-xl font-semibold text-steel-900">
             Vehicles
             {overallTotal !== null && (
               <span
@@ -157,7 +158,7 @@ export default function VehiclesListPage() {
                 {overallTotal.toLocaleString('en-IN')}
               </span>
             )}
-          </h1>
+          </PageTitle>
           <p className="mt-1 text-steel-500">Light vehicles tracked in KM, heavy vehicles in hours.</p>
         </div>
         <Can resource="VEHICLE" action="CREATE">

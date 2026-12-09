@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Field, Input, Modal } from './ui';
 import { useBranding } from '../context/BrandingContext';
+import { Upload } from 'lucide-react';
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -106,7 +107,7 @@ export default function BrandingDialog({ open, onClose }) {
             )}
           </div>
           <input ref={fileInputRef} type="file" accept={LOGO_TYPES.join(',')} className="hidden" onChange={handleFileChange} />
-          <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()} disabled={saving}>
+          <Button variant="secondary" size="sm" icon={Upload} onClick={() => fileInputRef.current?.click()} disabled={saving}>
             {previewUrl ? 'Change' : 'Upload'}
           </Button>
           {previewUrl && (

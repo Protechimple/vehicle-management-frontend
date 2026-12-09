@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { fuelCollectionsApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
@@ -107,10 +107,11 @@ export default function FuelCollectionsPage() {
   const columns = [
     { key: 'collectionNumber', label: 'Collection' },
     { key: 'collectionDate', label: 'Date', render: (c) => formatDateOnly(c.collectionDate) },
-    { key: 'site', label: 'Site', render: (c) => c.siteName ?? '—' },
+    { key: 'site', label: 'Site', wrap: true, render: (c) => c.siteName ?? '—' },
     {
       key: 'carrier',
       label: 'Carrier',
+      wrap: true,
       render: (c) => (
         <div className="flex flex-col">
           <span className="text-steel-900">{c.carrierLabel ?? '—'}</span>
@@ -118,7 +119,7 @@ export default function FuelCollectionsPage() {
         </div>
       ),
     },
-    { key: 'station', label: 'Station', render: (c) => c.fuelStationName ?? '—' },
+    { key: 'station', label: 'Station', wrap: true, render: (c) => c.fuelStationName ?? '—' },
     { key: 'fuelType', label: 'Fuel' },
     {
       key: 'quantity',
@@ -143,7 +144,7 @@ export default function FuelCollectionsPage() {
       label: '',
       render: (c) => (
         <Link to={`/fuel/collections/${c.id}`} className="font-semibold text-brand-600 hover:underline">
-          View
+          <ActionLabel>View</ActionLabel>
         </Link>
       ),
     },
@@ -153,7 +154,7 @@ export default function FuelCollectionsPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Fuel Collections</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Fuel Collections</PageTitle>
           <p className="mt-1 text-steel-500">Trips to the pump: fuel filled into tanks, then received back at the site.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

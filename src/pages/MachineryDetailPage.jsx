@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { machineryApi, sitesApi } from '../api/client';
-import { Alert, Badge, Button, Card, Spinner, BackLink } from '../components/ui';
+import { Alert, Badge, Button, Card, Spinner, BackLink, PageTitle, ActionLabel } from '../components/ui';
 import Can from '../components/Can';
 import DeleteWordModal from '../components/DeleteWordModal';
 import AssetDocumentsCard from '../components/AssetDocumentsCard';
 import AssetCostCard from '../components/AssetCostCard';
 import AssetPhotosCard from '../components/AssetPhotosCard';
 import AssetPhoto from '../components/AssetPhoto';
+import { ROUTE_ICONS } from '../components/ui/icons';
 
 function Detail({ label, children }) {
   return (
@@ -92,7 +93,7 @@ export default function MachineryDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
         <Link to="/machinery" className="font-semibold text-brand-600 hover:underline">
-          Back to machinery
+          <ActionLabel>Back to machinery</ActionLabel>
         </Link>
       </div>
     );
@@ -113,7 +114,7 @@ export default function MachineryDetailPage() {
           />
           <div>
             <BackLink to="/machinery" label="All machinery" />
-            <h1 className="mt-1 text-xl font-semibold text-steel-900">{machine.rcpl}</h1>
+            <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{machine.rcpl}</PageTitle>
             <div className="mt-1 flex items-center gap-1.5">
               <Badge tone={machine.status === 'archived' ? 'neutral' : 'success'}>{machine.status}</Badge>
               {machine.isServiceDue && <Badge tone="warning">Service due</Badge>}
@@ -127,6 +128,7 @@ export default function MachineryDetailPage() {
               as={Link}
               to={`/compliance?assetType=MACHINERY&assetId=${encodeURIComponent(machine.assetId)}`}
               variant="secondary"
+              icon={ROUTE_ICONS['/compliance']}
             >
               Compliance
             </Button>

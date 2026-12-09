@@ -4,28 +4,19 @@ import ThemeToggle from '../components/ThemeToggle';
 import { AutoBackLink, BackLinkProvider } from '../components/ui';
 import { usePlatformAuth } from '../context/PlatformAuthContext';
 import { Initials } from '../pages/platform/tenantDisplay';
-
-const ICONS = {
-  overview: 'M3 10.5 10 4l7 6.5M5 9v7h4v-4h2v4h4V9',
-  organizations: 'M3 17V6l5-2v13M8 17V8l9 3v6M3 17h14M11 12.5h1.5M11 15h1.5M5 8h1M5 11h1M5 14h1',
-  activity: 'M2.5 10h3l2-5 3.5 10 2-5h4.5',
-  flags: 'M4.5 17.5V3M4.5 3.5h9l-1.8 3.5 1.8 3.5h-9',
-  account: 'M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 17c.7-3 3.1-4.5 6-4.5s5.3 1.5 6 4.5',
-};
+import { Menu, Truck } from 'lucide-react';
+import { ROUTE_ICONS, ActionLabel } from '../components/ui/icons';
 
 // Overview (/platform/overview) and Activity (/platform/activity) are hidden from the menu for now.
 const NAV_ITEMS = [
-  { to: '/platform/tenants', label: 'Organizations', icon: 'organizations' },
-  { to: '/platform/feature-flags', label: 'Feature flags', icon: 'flags' },
-  { to: '/platform/account', label: 'My account', icon: 'account' },
+  { to: '/platform/tenants', label: 'Organizations' },
+  { to: '/platform/feature-flags', label: 'Feature flags' },
+  { to: '/platform/account', label: 'My account' },
 ];
 
-function NavIcon({ name }) {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d={ICONS[name]} />
-    </svg>
-  );
+function NavIcon({ to }) {
+  const Icon = ROUTE_ICONS[to];
+  return Icon ? <Icon aria-hidden="true" className="size-4.5 shrink-0" /> : null;
 }
 
 function Sidebar({ open, onNavigate }) {
@@ -40,7 +31,10 @@ function Sidebar({ open, onNavigate }) {
       ].join(' ')}
     >
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-white/10 px-5">
-        <span className="text-lg font-bold tracking-[0.06em] text-white">VMMS</span>
+        <span className="flex items-center gap-2 text-lg font-bold tracking-[0.06em] text-white">
+          <Truck aria-hidden="true" className="size-5 shrink-0" />
+          VMMS
+        </span>
         <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-[0.65rem] font-bold tracking-wider text-amber-300 uppercase ring-1 ring-amber-300/30">
           Super Admin
         </span>
@@ -59,7 +53,7 @@ function Sidebar({ open, onNavigate }) {
               ].join(' ')
             }
           >
-            <NavIcon name={item.icon} />
+            <NavIcon to={item.to} />
             {item.label}
           </NavLink>
         ))}
@@ -78,7 +72,7 @@ function Sidebar({ open, onNavigate }) {
           onClick={logOut}
           className="mt-3 w-full rounded border border-white/15 px-3 py-1.5 text-sm font-semibold text-nav-200 transition-colors hover:bg-white/10 hover:text-white"
         >
-          Sign out
+          <ActionLabel>Sign out</ActionLabel>
         </button>
       </div>
     </aside>
@@ -109,7 +103,7 @@ export default function PlatformLayout() {
               aria-label="Toggle navigation"
               className="rounded border border-steel-200 px-2.5 py-1.5 text-steel-600 hover:bg-steel-50 lg:hidden"
             >
-              <span aria-hidden="true">☰</span>
+              <Menu aria-hidden="true" className="size-5" />
             </button>
             <p className="truncate text-sm font-semibold text-steel-500">Platform console</p>
           </div>

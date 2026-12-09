@@ -13,7 +13,7 @@ const ROLE_TONES = { admin: 'warning', site_manager: 'brand', supervisor: 'neutr
 export default function Badge({ tone = 'neutral', children }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold tracking-wide uppercase ${TONES[tone]}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold tracking-wide whitespace-nowrap uppercase ${TONES[tone]}`}
     >
       {children}
     </span>

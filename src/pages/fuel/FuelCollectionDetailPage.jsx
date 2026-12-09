@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { fuelCollectionsApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Input, Modal, Spinner, Table, BackLink, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import { COLLECTION_STATUS, formatCurrency, formatDateOnly, formatLitres, todayDateOnly } from '../../config/fuel';
@@ -185,7 +185,7 @@ export default function FuelCollectionDetailPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
           <BackLink to="/fuel/collections" label="Fuel collections" />
-          <h1 className="mt-1 text-xl font-semibold text-steel-900">{collection.collectionNumber}</h1>
+          <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{collection.collectionNumber}</PageTitle>
           <div className="mt-1">
             <Badge tone={status?.tone}>{status?.label ?? collection.status}</Badge>
           </div>

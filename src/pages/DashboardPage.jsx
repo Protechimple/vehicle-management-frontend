@@ -12,6 +12,8 @@ import { AdBlueCard, CentringCard, TyreCard, useDashboardSection } from '../comp
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
 import { breakable } from '../utils/amount';
+import { ROUTE_ICONS } from '../components/ui/icons';
+import { LayoutDashboard } from 'lucide-react';
 
 const numberFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -19,10 +21,13 @@ const KPI_COLUMNS = { 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' };
 // Tyre / AdBlue / Centring cards: side by side on wide screens, stacked below that.
 const SECTION_COLUMNS = { 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3' };
 
-function KpiCell({ label, value, detail, detailTone = 'text-steel-500', valueClass = 'text-xl sm:text-2xl', to, className = '' }) {
+function KpiCell({ label, icon: Icon, value, detail, detailTone = 'text-steel-500', valueClass = 'text-xl sm:text-2xl', to, className = '' }) {
   const body = (
     <>
-      <span className="truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{label}</span>
+      <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold tracking-wider text-steel-900 uppercase">
+        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-brand-600" />}
+        <span className="truncate">{label}</span>
+      </span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className={`truncate text-[13px] ${detailTone}`}>{detail}</span>
         <span className={`ml-auto max-w-full font-semibold tracking-tight text-steel-900 tabular-nums ${valueClass}`}>{breakable(value)}</span>
@@ -163,20 +168,23 @@ export default function DashboardPage() {
 
   const kpis = data
     ? [
-        can('VEHICLE', 'READ') && { key: 'vehicles', label: 'Vehicles', value: fleetCount('vehicles'), detail: 'Active', to: '/vehicles' },
-        can('MACHINERY', 'READ') && { key: 'machinery', label: 'Machinery', value: fleetCount('machinery'), detail: 'Active', to: '/machinery' },
+        can('VEHICLE', 'READ') && { key: 'vehicles', label: 'Vehicles', icon: ROUTE_ICONS['/vehicles'], value: fleetCount('vehicles'), detail: 'Active', to: '/vehicles' },
+        can('MACHINERY', 'READ') && { key: 'machinery', label: 'Machinery', icon: ROUTE_ICONS['/machinery'], value: fleetCount('machinery'), detail: 'Active', to: '/machinery' },
         isAdmin
-          ? { key: 'sites', label: 'Sites', value: numberFormat.format(data.fleet.sites), detail: 'Active', to: '/sites' }
+          ? { key: 'sites', label: 'Sites', icon: ROUTE_ICONS['/sites'], value: numberFormat.format(data.fleet.sites), detail: 'Active', to: '/sites' }
           : canPickSite
-            ? { key: 'sites', label: 'Your sites', value: numberFormat.format(siteIds.length), detail: 'Assigned' }
-            : { key: 'site', label: 'Your site', value: siteName ?? '—', detail: 'Assigned', valueClass: 'text-lg', to: '/site-management' },
+            ? { key: 'sites', label: 'Your sites', icon: ROUTE_ICONS['/sites'], value: numberFormat.format(siteIds.length), detail: 'Assigned' }
+            : { key: 'site', label: 'Your site', icon: ROUTE_ICONS['/sites'], value: siteName ?? '—', detail: 'Assigned', valueClass: 'text-lg', to: '/site-management' },
       ].filter(Boolean)
     : [];
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-3">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 md:flex-nowrap">
-        <h1 className="min-w-0 truncate text-xs font-semibold tracking-wider text-steel-900 uppercase">{title}</h1>
+        <h1 className="flex min-w-0 items-center gap-1.5 text-xs font-semibold tracking-wider text-steel-900 uppercase">
+          <LayoutDashboard aria-hidden="true" className="size-4 shrink-0 text-brand-600" />
+          <span className="truncate">{title}</span>
+        </h1>
         <div className="flex w-full gap-2 md:w-auto md:shrink-0">
           <div className="min-w-0 flex-1 md:w-56 md:flex-none">
             <MonthRangePicker value={range} onChange={setRange} />

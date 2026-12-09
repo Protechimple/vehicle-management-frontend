@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { complianceApi } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import { AssetCell, assetDetailPath } from '../../components/maintenance/MaintenanceCells';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +15,7 @@ import {
   NO_EXPIRY_STATUS,
   describeDaysRemaining,
 } from '../../config/compliance';
+import { Pencil } from 'lucide-react';
 
 const EXPIRY_FILTER_OPTIONS = [
   { value: 'ATTENTION', label: 'Needs attention' },
@@ -133,14 +134,14 @@ export default function ComplianceDocumentsPage() {
   const summary = result?.summary;
 
   const columns = [
-    { key: 'asset', label: 'Asset', render: (d) => <AssetCell record={d} /> },
+    { key: 'asset', label: 'Asset', wrap: 'wide', render: (d) => <AssetCell record={d} /> },
     { key: 'docType', label: 'Document', sortable: true, render: (d) => <DocumentCell doc={d} /> },
-    { key: 'documentNumber', label: 'Number', render: (d) => d.documentNumber || '—' },
+    { key: 'documentNumber', label: 'Number', wrap: true, render: (d) => (d.documentNumber ? <span className="wrap-anywhere">{d.documentNumber}</span> : '—') },
     { key: 'startDate', label: 'Start', render: (d) => formatDateOnly(d.startDate) },
     { key: 'expiryDate', label: 'Expiry', sortable: true, render: (d) => formatDateOnly(d.expiryDate) },
-    { key: 'remaining', label: 'Remaining', render: (d) => <RemainingCell doc={d} /> },
+    { key: 'remaining', label: 'Remaining', wrap: true, render: (d) => <RemainingCell doc={d} /> },
     { key: 'status', label: 'Status', render: (d) => <StatusBadge status={d.status} /> },
-    { key: 'siteId', label: 'Site', render: (d) => siteNames[d.siteId] ?? '—' },
+    { key: 'siteId', label: 'Site', wrap: true, render: (d) => siteNames[d.siteId] ?? '—' },
     {
       key: 'actions',
       label: '',
@@ -150,7 +151,7 @@ export default function ComplianceDocumentsPage() {
           <Can resource="COMPLIANCE" action="UPDATE">
             {assetPath && (
               <Link to={`${assetPath}/edit#compliance`} className="font-semibold text-brand-600 hover:underline">
-                Update
+                <ActionLabel icon={Pencil}>Update</ActionLabel>
               </Link>
             )}
           </Can>
@@ -167,7 +168,7 @@ export default function ComplianceDocumentsPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-steel-900">Compliance Documents</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Compliance Documents</PageTitle>
         <p className="mt-1 text-steel-500">
           Road tax, permits, insurance and fitness for every active asset. Expired documents are Critical; documents expiring
           within {EXPIRY_WARNING_DAYS} days are a Priority Alert.

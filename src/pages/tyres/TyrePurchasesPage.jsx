@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, StackedCell, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
-import { formatCurrency, formatWhen } from '../../config/tyres';
+import { formatCurrency, formatDateOnly, formatTime } from '../../config/tyres';
 
 const PAGE_SIZE = 20;
 
@@ -67,11 +67,12 @@ export default function TyrePurchasesPage() {
 
   const columns = [
     { key: 'purchaseNumber', label: 'Purchase', sortable: true, render: (p) => <span className="font-semibold text-steel-900">{p.purchaseNumber}</span> },
-    { key: 'purchaseDate', label: 'Date & time', sortable: true, render: (p) => <span className="whitespace-nowrap">{formatWhen(p.purchaseDate, p.purchaseTime)}</span> },
-    { key: 'siteName', label: 'Site', render: (p) => p.siteName ?? '—' },
+    { key: 'purchaseDate', label: 'Date & time', sortable: true, render: (p) => <StackedCell primary={formatDateOnly(p.purchaseDate)} secondary={p.purchaseTime ? formatTime(p.purchaseTime) : null} /> },
+    { key: 'siteName', label: 'Site', wrap: true, render: (p) => p.siteName ?? '—' },
     {
       key: 'supplierName',
       label: 'Supplier',
+      wrap: true,
       render: (p) => (
         <div className="flex flex-col">
           <span>{p.supplierName ?? '—'}</span>
@@ -87,7 +88,7 @@ export default function TyrePurchasesPage() {
       label: '',
       render: (p) => (
         <Link to={`/tyres/purchases/${p.id}`} className="font-semibold text-brand-600 hover:underline">
-          View
+          <ActionLabel>View</ActionLabel>
         </Link>
       ),
     },
@@ -97,7 +98,7 @@ export default function TyrePurchasesPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Tyre Purchases</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Tyre Purchases</PageTitle>
           <p className="mt-1 text-steel-500">Bulk tyre purchases. Each tyre bought gets its own Tyre ID in the New Tyre Store.</p>
         </div>
         <Can resource="TYRE" action="CREATE">

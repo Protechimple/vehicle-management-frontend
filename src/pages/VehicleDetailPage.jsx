@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { vehiclesApi, sitesApi } from '../api/client';
-import { Alert, Badge, Button, Card, Spinner, BackLink } from '../components/ui';
+import { Alert, Badge, Button, Card, Spinner, BackLink, PageTitle, ActionLabel } from '../components/ui';
 import Can from '../components/Can';
 import DeleteWordModal from '../components/DeleteWordModal';
 import AssetDocumentsCard from '../components/AssetDocumentsCard';
@@ -9,6 +9,7 @@ import AssetCostCard from '../components/AssetCostCard';
 import AssetPhotosCard from '../components/AssetPhotosCard';
 import AssetPhoto from '../components/AssetPhoto';
 import { DOCUMENT_LABELS } from '../config/assetDocuments';
+import { ROUTE_ICONS } from '../components/ui/icons';
 
 function Detail({ label, children }) {
   return (
@@ -94,7 +95,7 @@ export default function VehicleDetailPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">{loadError}</Alert>
         <Link to="/vehicles" className="font-semibold text-brand-600 hover:underline">
-          Back to vehicles
+          <ActionLabel>Back to vehicles</ActionLabel>
         </Link>
       </div>
     );
@@ -115,7 +116,7 @@ export default function VehicleDetailPage() {
           />
           <div>
             <BackLink to="/vehicles" label="All vehicles" />
-            <h1 className="mt-1 text-xl font-semibold text-steel-900">{vehicle.registrationNumber}</h1>
+            <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{vehicle.registrationNumber}</PageTitle>
             <div className="mt-1 flex items-center gap-1.5">
               <Badge tone={vehicle.status === 'archived' ? 'neutral' : 'success'}>{vehicle.status}</Badge>
               {vehicle.isServiceDue && <Badge tone="warning">Service due</Badge>}
@@ -129,6 +130,7 @@ export default function VehicleDetailPage() {
               as={Link}
               to={`/compliance?assetType=VEHICLE&assetId=${encodeURIComponent(vehicle.assetId)}`}
               variant="secondary"
+              icon={ROUTE_ICONS['/compliance']}
             >
               Compliance
             </Button>

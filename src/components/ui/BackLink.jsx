@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 
 // Pages that render their own <BackLink> register here, so the layout's automatic back arrow
 // (<AutoBackLink>) hides itself and a page never shows two.
@@ -16,11 +17,7 @@ export function BackLinkProvider({ children }) {
 }
 
 function ArrowIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 10H4M9 5l-5 5 5 5" />
-    </svg>
-  );
+  return <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />;
 }
 
 // min-h-10 keeps a comfortable tap target on phones.

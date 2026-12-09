@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fuelReportsApi } from '../../api/client';
-import { Alert, Select, Spinner, Tabs, FilterDate } from '../../components/ui';
+import { Alert, Select, Spinner, Tabs, FilterDate, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import ReportTable from '../../components/ReportTable';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
@@ -13,7 +13,6 @@ import {
   formatTimeOnly,
   todayDateOnly,
 } from '../../config/fuel';
-import { breakable } from '../../utils/amount';
 
 const TABS = [
   { value: 'register', label: 'Site fuel register' },
@@ -36,21 +35,17 @@ function Pair({ amount }) {
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
+    <SummaryTiles>
       {items.map(([label, value, tone, detail]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className={`mt-1 text-base font-semibold tabular-nums sm:text-lg ${tone ?? 'text-steel-900'}`}>{breakable(value)}</dd>
-          {detail && <dd className="mt-0.5 text-xs text-steel-500 tabular-nums">{breakable(detail)}</dd>}
-        </div>
+        <SummaryTile key={label} label={label} value={value} tone={tone ?? undefined} detail={detail} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
 
 function RegisterReport({ data }) {
   const columns = [
-    { key: 'siteName', label: 'Site', sortable: true, sortValue: (r) => r.siteName ?? '' },
+    { key: 'siteName', label: 'Site', wrap: true, sortable: true, sortValue: (r) => r.siteName ?? '' },
     { key: 'fuelType', label: 'Fuel', sortable: true, sortValue: (r) => r.fuelType ?? '' },
     { key: 'opening', label: 'Opening', sortable: true, sortValue: (r) => r.opening.value, render: (r) => <Pair amount={r.opening} /> },
     { key: 'received', label: 'Received', sortable: true, sortValue: (r) => r.received.value, render: (r) => <Pair amount={r.received} /> },
@@ -138,6 +133,7 @@ function AssetReport({ data }) {
     {
       key: 'asset',
       label: 'Asset',
+      wrap: 'wide',
       sortable: true,
       sortValue: (r) => r.assetLabel ?? r.assetId,
       render: (r) => (
@@ -323,6 +319,7 @@ function ExternalEntries({ rows }) {
     {
       key: 'vehicleNumber',
       label: 'Vehicle',
+      wrap: true,
       sortable: true,
       sortValue: (r) => r.vehicleNumber,
       render: (r) => (
@@ -345,7 +342,7 @@ function ExternalEntries({ rows }) {
         </div>
       ),
     },
-    { key: 'siteName', label: 'Site', sortable: true, sortValue: (r) => r.siteName ?? '', render: (r) => r.siteName ?? '—' },
+    { key: 'siteName', label: 'Site', wrap: true, sortable: true, sortValue: (r) => r.siteName ?? '', render: (r) => r.siteName ?? '—' },
     { key: 'fuelType', label: 'Fuel', sortable: true, sortValue: (r) => r.fuelType },
     { key: 'quantity', label: 'Litres', sortable: true, sortValue: (r) => r.quantity, align: 'right', render: (r) => qty(r.quantity) },
     { key: 'amount', label: 'Value', sortable: true, sortValue: (r) => r.amount, align: 'right', render: (r) => money(r.amount) },
@@ -422,7 +419,7 @@ export default function FuelReportsPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-steel-900">Fuel Reports</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Fuel Reports</PageTitle>
         <p className="mt-1 text-steel-500">Stock, use and cost for any period.</p>
       </div>
 

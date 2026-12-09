@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { batteriesApi, sitesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, BackLink, PageTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, todayDateOnly } from '../../config/batteries';
+import { X } from 'lucide-react';
 
 let nextKey = 1;
 // A new row copies the row above, except the serial number, so the same batteries are quick to enter.
@@ -110,14 +111,14 @@ export default function AddBatteriesPage() {
   }
 
   const cell = 'w-full rounded border px-2 py-1.5 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-600/25 focus:outline-none';
-  const th = 'px-2 py-2 text-xs font-semibold tracking-wide text-steel-500 uppercase whitespace-nowrap';
+  const th = 'px-2 py-2 text-[0.6875rem] leading-4 font-semibold tracking-wide text-steel-500 uppercase whitespace-nowrap';
   const req = <span className="text-danger-600">*</span>;
 
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-3">
         <BackLink to="/batteries" label="Batteries" />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">Add batteries</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">Add batteries</PageTitle>
         <p className="mt-1 text-steel-500">Enter the batteries you bought. They go into store at the site, ready to fit.</p>
       </div>
 
@@ -204,7 +205,7 @@ export default function AddBatteriesPage() {
                       <td className="px-2 py-2 text-right">
                         {rows.length > 1 && (
                           <button type="button" aria-label={`Remove battery ${index + 1}`} className="px-1 text-steel-500 hover:text-danger-600" onClick={() => removeRow(r.key)}>
-                            ✕
+                            <X aria-hidden="true" className="size-4" />
                           </button>
                         )}
                       </td>
@@ -216,7 +217,7 @@ export default function AddBatteriesPage() {
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <Button size="sm" variant="secondary" onClick={addRow} disabled={rows.length >= 50}>
-              + Add another battery
+              Add another battery
             </Button>
             <span className="text-xs text-steel-500">A new row copies the brand, model, volts, Ah, price and warranty from the row above.</span>
           </div>

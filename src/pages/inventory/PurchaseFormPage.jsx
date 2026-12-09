@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { purchasesApi, suppliersApi, itemsApi, sitesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, PageTitle, ActionLabel } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { todayDateOnly } from '../../config/fuel';
+import { X } from 'lucide-react';
 
 const EMPTY_LINE = {
   itemId: '',
@@ -194,7 +195,7 @@ export default function PurchaseFormPage() {
       <div className="mx-auto max-w-4xl">
         <Alert tone="error">This purchase has already been received and can no longer be edited.</Alert>
         <Link to={`/inventory/purchases/${id}`} className="font-semibold text-brand-600 hover:underline">
-          View purchase
+          <ActionLabel>View purchase</ActionLabel>
         </Link>
       </div>
     );
@@ -203,7 +204,7 @@ export default function PurchaseFormPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-3">
-        <h1 className="text-xl font-semibold text-steel-900">{isEdit ? 'Edit purchase' : 'New purchase'}</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">{isEdit ? 'Edit purchase' : 'New purchase'}</PageTitle>
         <p className="mt-1 text-steel-500">
           {isEdit ? 'Nothing here has been received yet.' : 'Nothing moves into stock until this is received.'}
         </p>
@@ -309,7 +310,7 @@ export default function PurchaseFormPage() {
                           className="text-sm font-semibold text-danger-600 hover:underline lg:hidden"
                           onClick={() => removeLine(index)}
                         >
-                          Remove
+                          <ActionLabel>Remove</ActionLabel>
                         </button>
                       )}
                     </div>
@@ -398,7 +399,7 @@ export default function PurchaseFormPage() {
                           className="rounded px-1.5 py-0.5 text-steel-500 hover:bg-danger-50 hover:text-danger-600"
                           onClick={() => removeLine(index)}
                         >
-                          ✕
+                          <X aria-hidden="true" className="size-4" />
                         </button>
                       )}
                     </div>
@@ -409,7 +410,7 @@ export default function PurchaseFormPage() {
 
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <Button type="button" variant="secondary" size="sm" onClick={addLine}>
-                + Add another item
+                Add another item
               </Button>
               {purchaseTotal && (
                 <p className="text-sm text-steel-600">

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { machineryApi, vehiclesApi } from '../api/client';
-import { Alert, Card, Spinner } from './ui';
+import { Alert, Card, Spinner, SummaryTiles, SummaryTile } from './ui';
 import { formatCurrency } from '../config/fuel';
-import { breakable } from '../utils/amount';
 
 const PARTS = [
   { key: 'maintenance', label: 'Maintenance cost' },
@@ -39,14 +38,11 @@ export default function AssetCostCard({ assetType, asset }) {
         error ? null : <Spinner label="Loading costs" />
       ) : (
         <>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SummaryTiles className="">
             {PARTS.map((part) => (
-              <div key={part.key} className="min-w-0 rounded border border-steel-200 bg-steel-50 px-4 py-3">
-                <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{part.label}</dt>
-                <dd className="mt-1 text-lg font-semibold text-steel-900 tabular-nums sm:text-xl">{breakable(formatCurrency(costs[part.key]))}</dd>
-              </div>
+              <SummaryTile key={part.key} surface="bg-steel-50" label={part.label} value={formatCurrency(costs[part.key])} />
             ))}
-          </dl>
+          </SummaryTiles>
           <p className="mt-3 flex items-baseline justify-between border-t border-steel-200 pt-3 text-sm text-steel-600">
             <span className="font-semibold">Total</span>
             <span className="text-base font-semibold text-steel-900 tabular-nums">{formatCurrency(costs.total)}</span>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { batteriesApi } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Modal, Spinner, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Modal, Spinner, BackLink, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import { ACTIONS, BatteryForm, BatteryStatusBadge, actionsFor } from '../../components/batteries/BatteryForms';
@@ -200,7 +200,7 @@ export default function BatteryDetailPage() {
       <BackLink to="/batteries" label="Batteries" />
       <div className="mt-1 mb-1 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold text-steel-900">{battery.batteryCode}</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">{battery.batteryCode}</PageTitle>
           <BatteryStatusBadge status={battery.status} />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -241,11 +241,11 @@ export default function BatteryDetailPage() {
           <Can resource="BATTERY" action="EDIT_DETAILS">
             <div className="mt-4 flex gap-3 border-t border-steel-100 pt-3 text-sm">
               <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={() => setEditing(true)}>
-                Correct details
+                <ActionLabel>Correct details</ActionLabel>
               </button>
               {neverUsed && (
                 <button type="button" className="font-semibold text-danger-600 hover:underline" onClick={() => setDeleting(true)}>
-                  Delete (entered by mistake)
+                  <ActionLabel>Delete (entered by mistake)</ActionLabel>
                 </button>
               )}
             </div>

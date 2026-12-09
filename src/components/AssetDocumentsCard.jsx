@@ -50,7 +50,9 @@ function DocumentRow({ assetType, assetId, slot, onUploaded }) {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded border border-steel-200 px-3 py-2">
-      <div className="min-w-0 flex-1">
+      {/* A real basis (not flex-1's 0) so on a narrow phone the buttons drop to their own line instead of
+          squeezing this column until the badges slide under them. */}
+      <div className="min-w-0 flex-[1_1_12rem]">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm font-semibold text-steel-900">{DOCUMENT_LABELS[slot.docType]}</span>
           <Badge tone="neutral">{slot.mandatory ? 'Required' : 'Optional'}</Badge>
@@ -62,7 +64,7 @@ function DocumentRow({ assetType, assetId, slot, onUploaded }) {
             <p className="truncate text-xs text-steel-600" title={slot.document.originalFilename}>
               {slot.document.originalFilename}
             </p>
-            <p className="truncate text-xs text-steel-400">
+            <p className="text-xs wrap-break-word text-steel-400">
               {slot.document.uploadedByName ? `${slot.document.uploadedByName} · ` : ''}
               {formatDate(slot.document.updatedAt)}
             </p>

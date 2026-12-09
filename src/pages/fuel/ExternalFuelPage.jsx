@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { externalFuelApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import PrintReportButton from '../../components/PrintReport';
@@ -124,6 +124,7 @@ export default function ExternalFuelPage() {
     {
       key: 'vehicle',
       label: 'Vehicle',
+      wrap: true,
       render: (r) => (
         <div className="flex flex-col">
           <span className="font-semibold text-steel-900">{r.vehicleNumber}</span>
@@ -134,6 +135,7 @@ export default function ExternalFuelPage() {
     {
       key: 'party',
       label: 'Party',
+      wrap: true,
       render: (r) => (
         <div className="flex flex-col items-start">
           <span className="text-steel-900">{r.partyName}</span>
@@ -141,7 +143,7 @@ export default function ExternalFuelPage() {
         </div>
       ),
     },
-    { key: 'siteId', label: 'Site', render: (r) => r.siteName ?? siteNames[r.siteId] ?? '—' },
+    { key: 'siteId', label: 'Site', wrap: true, render: (r) => r.siteName ?? siteNames[r.siteId] ?? '—' },
     { key: 'fuelType', label: 'Fuel', render: (r) => r.fuelType },
     { key: 'quantity', label: 'Litres', sortable: true, render: (r) => <span className="tabular-nums">{formatLitres(r.quantity)}</span> },
     { key: 'pricePerLitre', label: 'Cost / L', render: (r) => <span className="tabular-nums">{formatCurrency(r.pricePerLitre)}</span> },
@@ -154,10 +156,10 @@ export default function ExternalFuelPage() {
         r.status === 'archived' ? (
           <Badge tone="neutral">Deleted</Badge>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Can resource="FUEL" action="UPDATE">
               <Link to={`/fuel/external/${r.id}/edit`} className="font-semibold text-brand-600 hover:underline">
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </Link>
             </Can>
             <Can resource="FUEL" action="DELETE">
@@ -169,7 +171,7 @@ export default function ExternalFuelPage() {
                   setDeleteTarget(r);
                 }}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             </Can>
           </div>
@@ -221,7 +223,7 @@ export default function ExternalFuelPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">External Vehicle Fuel</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">External Vehicle Fuel</PageTitle>
           <p className="mt-1 text-steel-500">Fuel given from site stock to client, guest and other outside vehicles.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '../ui';
+import { Badge, ActionLabel } from '../ui';
 import Can from '../Can';
 import { useAuth } from '../../context/AuthContext';
 import { MAINTENANCE_TYPE, STAGE, elapsedMinutes, formatDuration } from '../../config/maintenance';
+
+export { DateTimeCell } from '../ui/Table';
 
 export function assetDetailPath(assetType, assetRecordId) {
   if (!assetRecordId) return null;
@@ -75,11 +77,11 @@ export function RowActions({ record, onAction }) {
   if (role !== 'admin' && !(user?.siteIds ?? [user?.siteId]).map(Number).includes(Number(record.siteId))) return <span className="text-xs text-steel-500">View only</span>;
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Can resource="MAINTENANCE" action="UPDATE">
         {record.stage === 'reported' && (
           <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={() => onAction('start', record)}>
-            Start work
+            <ActionLabel>Start work</ActionLabel>
           </button>
         )}
         {record.stage === 'in_progress' && (
@@ -88,17 +90,17 @@ export function RowActions({ record, onAction }) {
           </button>
         )}
         <button type="button" className="font-semibold text-steel-600 hover:underline" onClick={() => onAction('edit', record)}>
-          Edit
+          <ActionLabel>Edit</ActionLabel>
         </button>
       </Can>
       <Can resource="MAINTENANCE" action="UPDATE_COST">
         <button type="button" className="font-semibold text-steel-600 hover:underline" onClick={() => onAction('cost', record)}>
-          Edit cost
+          <ActionLabel>Edit cost</ActionLabel>
         </button>
       </Can>
       <Can resource="MAINTENANCE" action="DELETE">
         <button type="button" className="font-semibold text-danger-600 hover:underline" onClick={() => onAction('delete', record)}>
-          Delete
+          <ActionLabel>Delete</ActionLabel>
         </button>
       </Can>
     </div>

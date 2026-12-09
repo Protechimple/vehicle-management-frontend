@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usersApi } from '../api/client';
-import { Alert, Badge, Button, Card, RoleBadge, Spinner } from '../components/ui';
+import { Alert, Badge, Button, Card, RoleBadge, Spinner, PageTitle } from '../components/ui';
 import { OwnPasswordForm, OwnProfileForm } from '../components/profile/AccountForms';
 import { roleLabel } from '../config/permissions';
 import { useAuth } from '../context/AuthContext';
@@ -60,7 +60,7 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-steel-900">My profile</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">My profile</PageTitle>
         <p className="mt-1 text-steel-500">Your account details and sign-in.</p>
       </div>
 

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sitesApi, tyresApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, BackLink, PageTitle } from '../../components/ui';
 import TyreTypeModal from '../../components/tyres/TyreTypeModal';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { checkDateTime, formatCurrency, nowDateTimeLocal, splitDateTime, tyreTypeName } from '../../config/tyres';
+import { X } from 'lucide-react';
 
 const NEW_TYPE = '__new__';
 
@@ -117,7 +118,7 @@ export default function TyrePurchaseFormPage() {
     <div className="mx-auto max-w-5xl">
       <div className="mb-3">
         <BackLink to="/tyres/purchases" label="Tyre purchases" />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">New tyre purchase</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">New tyre purchase</PageTitle>
         <p className="mt-1 text-steel-500">One supplier bill, many tyres. Each tyre gets its own Tyre ID and goes into the site's New Tyre Store.</p>
       </div>
 
@@ -161,14 +162,14 @@ export default function TyrePurchaseFormPage() {
           className="mt-4"
           actions={
             <Button size="sm" variant="secondary" onClick={() => setLines((all) => [...all, blankLine()])}>
-              + Add line
+              Add line
             </Button>
           }
         >
           <div className="scroll-shadow-x relative overflow-x-auto">
             <table className="w-full min-w-[46rem] text-left text-sm">
               <thead>
-                <tr className="border-b border-steel-200 text-xs font-semibold tracking-wide text-steel-500 uppercase">
+                <tr className="border-b border-steel-200 text-[0.6875rem] leading-4 font-semibold tracking-wide text-steel-500 uppercase">
                   <th className="py-2 pr-3">Tyre type</th>
                   <th className="w-24 py-2 pr-3 text-right">Quantity</th>
                   <th className="w-36 py-2 pr-3 text-right">Price / tyre (before GST)</th>
@@ -218,7 +219,7 @@ export default function TyrePurchaseFormPage() {
                       <td className="py-3 pl-2 text-right">
                         {lines.length > 1 && (
                           <button type="button" aria-label={`Remove line ${index + 1}`} className="text-steel-500 hover:text-danger-600" onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}>
-                            ✕
+                            <X aria-hidden="true" className="size-4" />
                           </button>
                         )}
                       </td>

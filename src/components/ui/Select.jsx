@@ -1,4 +1,5 @@
 import { Children, Fragment, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 // Lists with more entries than this get a search box.
 const SEARCH_THRESHOLD = 5;
@@ -305,9 +306,7 @@ function Dropdown({
         className={`${fieldClasses(invalid)} flex items-center gap-2 text-left`}
       >
         <span className="min-w-0 flex-1 truncate [contain:inline-size]">{selected?.label ?? blanks[0]?.label ?? ''}</span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 fill-steel-500">
-          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" />
-        </svg>
+        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-steel-500 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {(required || name) && (

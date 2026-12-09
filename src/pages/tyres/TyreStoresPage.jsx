@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { listAll, tyresApi } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, AddSparesForm, TyreActionForm, TyreStatusBadge, TyreWhere, actionsFor } from '../../components/tyres/TyreForms';
@@ -143,10 +143,10 @@ export default function TyreStoresPage() {
       ),
     },
     { key: 'brand', label: 'Brand', render: (t) => t.tyreBrand ?? '—' },
-    { key: 'pattern', label: 'Pattern / Model', render: (t) => t.tyrePattern ?? '—' },
+    { key: 'pattern', label: 'Pattern / Model', wrap: true, render: (t) => t.tyrePattern ?? '—' },
     { key: 'size', label: 'Size', render: (t) => <span className="whitespace-nowrap">{t.tyreSize ?? '—'}</span> },
     { key: 'status', label: 'Status', render: (t) => <TyreStatusBadge status={t.status} /> },
-    { key: 'where', label: 'Where', render: (t) => <TyreWhere tyre={t} /> },
+    { key: 'where', label: 'Where', wrap: true, render: (t) => <TyreWhere tyre={t} /> },
     { key: 'run', label: 'Run', align: 'right', render: (t) => <span className="whitespace-nowrap tabular-nums">{formatRunTotals(t)}</span> },
     {
       key: 'cost',
@@ -211,7 +211,7 @@ export default function TyreStoresPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Tyre Stores</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Tyre Stores</PageTitle>
           <p className="mt-1 text-steel-500">Every tyre and where it is.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -224,10 +224,10 @@ export default function TyreStoresPage() {
                 </Button>
               </Can>
               <Button variant="secondary" onClick={() => setAddingSpares(true)}>
-                + Add spare tyres
+                Add spare tyres
               </Button>
               <Button as={Link} to="/tyres/purchases/new">
-                + Buy tyres
+                Buy tyres
               </Button>
             </div>
           </Can>

@@ -3,15 +3,21 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandingButton from '../components/BrandingButton';
 import ThemeToggle from '../components/ThemeToggle';
+import { ROUTE_ICONS, SECTION_ICONS } from '../components/ui/icons';
+import { ChevronDown, Truck } from 'lucide-react';
 
 const linkClasses = ({ isActive }) =>
   [
     // Taller rows in the phone/tablet drawer so links are easy to tap; the desktop sidebar keeps its size.
-    'block rounded px-3 py-2.5 text-sm transition-colors lg:py-1.5',
+    'flex items-center gap-2.5 rounded px-3 py-2.5 text-sm transition-colors lg:py-1.5',
     isActive
       ? 'bg-accent font-semibold text-white'
       : 'text-nav-300 hover:bg-white/10 hover:text-white',
   ].join(' ');
+
+function NavIcon({ icon: Icon, className = 'size-4' }) {
+  return Icon ? <Icon aria-hidden="true" className={`${className} shrink-0`} /> : null;
+}
 
 function NavSection({ title, paths, children }) {
   const { pathname } = useLocation();
@@ -33,14 +39,14 @@ function NavSection({ title, paths, children }) {
           isInSection ? 'text-white' : 'text-nav-200 hover:bg-white/10 hover:text-white',
         ].join(' ')}
       >
-        {title}
-        <svg
-          viewBox="0 0 12 12"
+        <span className="flex min-w-0 items-center gap-2.5">
+          <NavIcon icon={SECTION_ICONS[title]} className="size-4.5" />
+          {title}
+        </span>
+        <ChevronDown
           aria-hidden="true"
-          className={`h-3 w-3 shrink-0 text-steel-400 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
-        >
-          <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+          className={`size-3.5 shrink-0 text-nav-300 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
+        />
       </button>
       {open && <div className="mt-0.5 mb-1 ml-4 flex flex-col gap-0.5 border-l border-white/10 pl-2">{children}</div>}
     </div>
@@ -184,7 +190,10 @@ export default function Sidebar({ open, onNavigate }) {
       ].join(' ')}
     >
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-5">
-        <span className="text-lg font-bold tracking-[0.06em] text-white">VMMS</span>
+        <span className="flex items-center gap-2 text-lg font-bold tracking-[0.06em] text-white">
+          <Truck aria-hidden="true" className="size-5 shrink-0" />
+          VMMS
+        </span>
         {/* On phones these move here from the header (see Header.jsx). */}
         <div className="flex items-center gap-1 sm:hidden">
           <ThemeToggle tone="nav" />
@@ -197,12 +206,13 @@ export default function Sidebar({ open, onNavigate }) {
           to="/dashboard"
           className={({ isActive }) =>
             [
-              'block rounded px-3 py-2.5 text-sm font-semibold transition-colors lg:py-2',
+              'flex items-center gap-2.5 rounded px-3 py-2.5 text-sm font-semibold transition-colors lg:py-2',
               isActive ? 'bg-accent text-white' : 'text-nav-200 hover:bg-white/10 hover:text-white',
             ].join(' ')
           }
           onClick={onNavigate}
         >
+          <NavIcon icon={ROUTE_ICONS['/dashboard']} className="size-4.5" />
           Dashboard
         </NavLink>
 
@@ -210,7 +220,8 @@ export default function Sidebar({ open, onNavigate }) {
           <NavSection key={section.title} title={section.title} paths={section.paths}>
             {section.links.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.end} className={linkClasses} onClick={onNavigate}>
-                {link.label}
+                <NavIcon icon={ROUTE_ICONS[link.to]} />
+                <span className="min-w-0">{link.label}</span>
               </NavLink>
             ))}
           </NavSection>

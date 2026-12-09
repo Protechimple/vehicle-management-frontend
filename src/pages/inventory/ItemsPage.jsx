@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { itemsApi, itemCategoriesApi, unitsOfMeasureApi, listAll } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import useLastValidPage from '../../hooks/useLastValidPage';
@@ -301,8 +301,8 @@ export default function ItemsPage() {
   }
 
   const columns = [
-    { key: 'itemName', label: 'Name' },
-    { key: 'categoryId', label: 'Category', render: categoryName },
+    { key: 'itemName', label: 'Name', wrap: true },
+    { key: 'categoryId', label: 'Category', wrap: true, render: categoryName },
     { key: 'baseUomId', label: 'Base unit', render: uomName },
     { key: 'status', label: 'Status', render: (item) => <StatusBadge status={item.status} /> },
     {
@@ -317,7 +317,7 @@ export default function ItemsPage() {
                 className="font-semibold text-brand-600 hover:underline"
                 onClick={() => setFormState(item)}
               >
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </button>
             )}
           </Can>
@@ -328,7 +328,7 @@ export default function ItemsPage() {
                 className="font-semibold text-danger-600 hover:underline"
                 onClick={() => setArchiving(item)}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             )}
           </Can>
@@ -353,7 +353,7 @@ export default function ItemsPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Items</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Items</PageTitle>
           <p className="mt-1 text-steel-500">The catalog of things that can be stocked and issued.</p>
         </div>
         <Can resource="ITEM" action="CREATE">

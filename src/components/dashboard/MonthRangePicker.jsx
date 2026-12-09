@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAX_MONTHS, currentMonth, isSameRange, monthName, monthsBetween, periodLabel } from './period';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
 // One calendar for the whole Dashboard: pick a start month and an end month. Up to MAX_MONTHS months,
 // never past the current month.
@@ -8,20 +9,12 @@ const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i + 1);
 const pad = (n) => String(n).padStart(2, '0');
 
 function CalendarIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 fill-steel-500">
-      <path d="M6 2a1 1 0 0 1 1 1v1h6V3a1 1 0 1 1 2 0v1h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 1-1Zm10 7H4v7h12V9Z" />
-    </svg>
-  );
+  return <Calendar aria-hidden="true" className="size-4 shrink-0 text-steel-500" />;
 }
 
 function Chevron({ direction }) {
-  const d = direction === 'left' ? 'M12.7 5.3a1 1 0 0 1 0 1.4L9.4 10l3.3 3.3a1 1 0 1 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0Z' : 'M7.3 14.7a1 1 0 0 1 0-1.4L10.6 10 7.3 6.7a1 1 0 0 1 1.4-1.4l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 0 1-1.4 0Z';
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 fill-current">
-      <path d={d} />
-    </svg>
-  );
+  const Icon = direction === 'left' ? ChevronLeft : ChevronRight;
+  return <Icon aria-hidden="true" className="size-4" />;
 }
 
 export default function MonthRangePicker({ value, onChange }) {
@@ -95,9 +88,7 @@ export default function MonthRangePicker({ value, onChange }) {
       >
         <CalendarIcon />
         <span className="min-w-0 flex-1 truncate">{periodLabel(value)}</span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 fill-steel-500">
-          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" />
-        </svg>
+        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-steel-500 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (

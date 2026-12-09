@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Tabs } from '../../components/ui';
+import { Tabs, PageTitle } from '../../components/ui';
 import ItemsPage from './ItemsPage';
 import ItemCategoriesPage from './ItemCategoriesPage';
 import UnitsOfMeasurePage from './UnitsOfMeasurePage';
@@ -19,7 +19,7 @@ export default function ItemCatalogPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-steel-900">Item Catalog</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Item Catalog</PageTitle>
         <p className="mt-1 text-steel-500">
           Everything you set up once: the items you stock, how they're grouped, and who supplies them.
         </p>

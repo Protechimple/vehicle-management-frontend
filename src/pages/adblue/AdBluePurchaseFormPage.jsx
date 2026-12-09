@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import { adblueApi, sitesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink, PageTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, todayDateOnly } from '../../config/fuel';
@@ -101,7 +101,7 @@ export default function AdBluePurchaseFormPage() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-3">
         {backLink}
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit AdBlue purchase' : 'Record AdBlue purchase'}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit AdBlue purchase' : 'Record AdBlue purchase'}</PageTitle>
       </div>
 
       <Card>

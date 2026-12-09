@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fuelStationsApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import { tidyName, validateLettersOnlyName, validateLocation } from '../../utils/placeValidation';
@@ -212,8 +212,8 @@ export default function FuelStationsPage() {
   }
 
   const columns = [
-    { key: 'stationName', label: 'Station' },
-    { key: 'location', label: 'Location', render: (s) => s.location ?? '—' },
+    { key: 'stationName', label: 'Station', wrap: true },
+    { key: 'location', label: 'Location', wrap: true, render: (s) => s.location ?? '—' },
     { key: 'phone', label: 'Phone', render: (s) => s.phone ?? '—' },
     { key: 'status', label: 'Status', render: (s) => <Badge tone={s.status === 'archived' ? 'neutral' : 'success'}>{s.status}</Badge> },
     {
@@ -223,13 +223,13 @@ export default function FuelStationsPage() {
         <div className="flex justify-end gap-3">
           <Can resource="FUEL_STATION" action="UPDATE">
             <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={() => setFormState(s)}>
-              Edit
+              <ActionLabel>Edit</ActionLabel>
             </button>
           </Can>
           <Can resource="FUEL_STATION" action="DELETE">
             {s.status === 'active' && (
               <button type="button" className="font-semibold text-danger-600 hover:underline" onClick={() => setArchiving(s)}>
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             )}
           </Can>
@@ -254,7 +254,7 @@ export default function FuelStationsPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Fuel Stations</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Fuel Stations</PageTitle>
           <p className="mt-1 text-steel-500">The pumps your carrier vehicles buy fuel from.</p>
         </div>
         <Can resource="FUEL_STATION" action="CREATE">

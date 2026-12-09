@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, BatteryForm, BatteryStatusBadge, actionsFor } from '../../components/batteries/BatteryForms';
@@ -108,7 +108,7 @@ export default function BatteriesPage() {
     },
     { key: 'name', label: 'Brand', render: (r) => batteryName(r) },
     { key: 'status', label: 'Status', render: (r) => <BatteryStatusBadge status={r.status} /> },
-    { key: 'where', label: 'Where', render: (r) => <WhereNow row={r} /> },
+    { key: 'where', label: 'Where', wrap: true, render: (r) => <WhereNow row={r} /> },
     {
       key: 'actions',
       label: '',
@@ -183,14 +183,14 @@ export default function BatteriesPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Batteries</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Batteries</PageTitle>
           <p className="mt-1 text-steel-500">Every battery and where it is. Use the button on a row to fit, change, repair or scrap it.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PrintReportButton buildReport={buildPrintReport} onError={setError} />
           <Can resource="BATTERY" action="CREATE">
             <Button as={Link} to="/batteries/add">
-              + Add batteries
+              Add batteries
             </Button>
           </Can>
         </div>

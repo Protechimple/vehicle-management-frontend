@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listAll, tyresApi } from '../../api/client';
-import { Alert, Badge, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, FilterDate, resetFilters } from '../../components/ui';
+import { Alert, Badge, Input, Pagination, Select, Spinner, Table, StackedCell, FilterBar, countActiveFilters, FilterDate, resetFilters, PageTitle } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
-import { EVENT_LABELS, assetTyresPath, formatCurrency, formatDateOnly, formatNumber, formatTime, formatWhen, meterUnit } from '../../config/tyres';
+import { EVENT_LABELS, assetTyresPath, formatCurrency, formatDateOnly, formatNumber, formatTime, meterUnit } from '../../config/tyres';
 
 const TONES = { purchased: 'neutral', added_spare: 'success', fitted: 'brand', removed: 'neutral', puncture: 'warning', remould_sent: 'warning', remould_back: 'success', scrapped: 'danger', transferred: 'brand' };
 
@@ -47,7 +47,7 @@ function runningText(e) {
 
 export function historyColumns() {
   return [
-    { key: 'eventDate', label: 'Date & time', sortable: true, render: (e) => <span className="whitespace-nowrap">{formatWhen(e.eventDate, e.eventTime)}</span> },
+    { key: 'eventDate', label: 'Date & time', sortable: true, render: (e) => <StackedCell primary={formatDateOnly(e.eventDate)} secondary={e.eventTime ? formatTime(e.eventTime) : null} /> },
     {
       key: 'tyre',
       label: 'Tyre',
@@ -61,16 +61,17 @@ export function historyColumns() {
       ),
     },
     { key: 'brand', label: 'Brand', render: (e) => e.tyreBrand ?? '—' },
-    { key: 'pattern', label: 'Pattern / Model', render: (e) => e.tyrePattern ?? '—' },
+    { key: 'pattern', label: 'Pattern / Model', wrap: true, render: (e) => e.tyrePattern ?? '—' },
     { key: 'size', label: 'Size', render: (e) => <span className="whitespace-nowrap">{e.tyreSize ?? '—'}</span> },
     { key: 'activity', label: 'Activity', render: (e) => <Badge tone={TONES[e.eventType]}>{EVENT_LABELS[e.eventType] ?? e.eventType}</Badge> },
     {
       key: 'asset',
       label: 'Vehicle / machine',
+      wrap: 'wide',
       render: (e) =>
         e.assetLabel ? (
           <div className="flex flex-col">
-            <Link to={assetTyresPath(e.assetType, e.assetId)} className="font-semibold whitespace-nowrap text-brand-600 hover:underline">
+            <Link to={assetTyresPath(e.assetType, e.assetId)} className="font-semibold text-brand-600 hover:underline">
               {e.assetLabel}
             </Link>
             {e.position && <span className="text-xs text-steel-500">{e.position}</span>}
@@ -81,7 +82,7 @@ export function historyColumns() {
     },
     { key: 'reading', label: 'KM / Hours', align: 'right', render: (e) => <span className="tabular-nums">{readingText(e) ?? '—'}</span> },
     { key: 'running', label: 'Tyre Running', align: 'right', render: (e) => <span className="font-semibold tabular-nums">{runningText(e) ?? '—'}</span> },
-    { key: 'site', label: 'Site', render: (e) => e.siteName ?? '—' },
+    { key: 'site', label: 'Site', wrap: true, render: (e) => e.siteName ?? '—' },
     { key: 'amount', label: 'Amount', sortable: true, align: 'right', render: (e) => <span className="tabular-nums">{e.amount ? formatCurrency(e.amount) : '—'}</span> },
     { key: 'by', label: 'By', render: (e) => <span className="text-xs text-steel-500">{e.createdByName ?? '—'}</span> },
   ];
@@ -174,7 +175,7 @@ export default function TyreHistoryPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Tyre History</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Tyre History</PageTitle>
           <p className="mt-1 text-steel-500">Everything that happened to every tyre, newest first.</p>
         </div>
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />

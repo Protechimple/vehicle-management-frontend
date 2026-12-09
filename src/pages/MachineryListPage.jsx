@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { machineryApi } from '../api/client';
-import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../components/ui';
+import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../components/ui';
 import Can from '../components/Can';
 import AssetPhoto from '../components/AssetPhoto';
 import { useAuth } from '../context/AuthContext';
@@ -85,9 +85,9 @@ export default function MachineryListPage() {
     },
     { key: 'assetId', label: 'Asset ID', sortable: true },
     { key: 'rcpl', label: 'RCPL', sortable: true },
-    { key: 'name', label: 'Name', sortable: true, render: (m) => m.name ?? '—' },
+    { key: 'name', label: 'Name', wrap: true, sortable: true, render: (m) => m.name ?? '—' },
     { key: 'serialNumber', label: 'Chassis number', render: (m) => m.serialNumber ?? '—' },
-    { key: 'type', label: 'Type' },
+    { key: 'type', label: 'Type', wrap: true },
     {
       key: 'currentHours',
       label: 'Current hours',
@@ -102,6 +102,7 @@ export default function MachineryListPage() {
     {
       key: 'currentSiteId',
       label: 'Site',
+      wrap: true,
       render: (m) => siteNames[m.currentSiteId] ?? '—',
     },
     {
@@ -109,7 +110,7 @@ export default function MachineryListPage() {
       label: '',
       render: (m) => (
         <Link to={`/machinery/${m.id}`} className="font-semibold text-brand-600 hover:underline">
-          View
+          <ActionLabel>View</ActionLabel>
         </Link>
       ),
     },
@@ -119,7 +120,7 @@ export default function MachineryListPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-steel-900">
+          <PageTitle className="flex items-center gap-2 text-xl font-semibold text-steel-900">
             Machinery
             {overallTotal !== null && (
               <span
@@ -129,7 +130,7 @@ export default function MachineryListPage() {
                 {overallTotal.toLocaleString('en-IN')}
               </span>
             )}
-          </h1>
+          </PageTitle>
           <p className="mt-1 text-steel-500">Hours-based assets in your fleet.</p>
         </div>
         <Can resource="MACHINERY" action="CREATE">

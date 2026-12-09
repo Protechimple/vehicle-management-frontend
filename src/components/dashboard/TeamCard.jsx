@@ -4,6 +4,7 @@ import { usersApi } from '../../api/client';
 import { MEMBER_ROLES, roleLabel } from '../../config/permissions';
 import { Alert, Spinner } from '../ui';
 import DashboardCard from './DashboardCard';
+import { ROUTE_ICONS } from '../ui/icons';
 
 // How many people report to this Site Manager, by role.
 export default function TeamCard({ refreshKey }) {
@@ -22,7 +23,7 @@ export default function TeamCard({ refreshKey }) {
   }, [refreshKey]);
 
   return (
-    <DashboardCard title="My team" aside={<Link to="/team" className="text-brand-700 hover:underline">View all</Link>}>
+    <DashboardCard title="My team" icon={ROUTE_ICONS['/team']} aside={<Link to="/team" className="text-brand-700 hover:underline">View all</Link>}>
       <Alert tone="error">{error}</Alert>
       {!team && !error && <Spinner label="Loading team" />}
       {team && (

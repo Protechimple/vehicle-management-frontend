@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { centringApi } from '../../api/client';
-import { Alert, BackLink, Button, Card, Field, Input, Spinner } from '../../components/ui';
+import { Alert, BackLink, Button, Card, Field, Input, Spinner, PageTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { coversSite, entryDateTime, formatQuantity, issueText } from '../../components/centring/centringCommon';
 import { formatCurrency, todayDateOnly } from '../../config/fuel';
@@ -127,7 +127,7 @@ export default function CentringReturnPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-3">
         <BackLink to={`/centring/movements/${id}`} label={issue.entryNumber} />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">Return / used for {issue.entryNumber}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">Return / used for {issue.entryNumber}</PageTitle>
         <p className="mt-1 text-steel-500">
           What came back from the workers goes back into the store at {issue.siteName}. Material used up at work (cement and the like), damaged and lost is taken out of stock.
         </p>

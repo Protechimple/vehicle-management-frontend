@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import { fuelTransactionsApi, machineryApi, siteFuelStockApi, vehiclesApi, listAll } from '../../api/client';
-import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink } from '../../components/ui';
+import { Alert, Button, Card, Field, Input, Select, Spinner, BackLink, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import useSiteNames from '../../hooks/useSiteNames';
 import {
   SOURCE_LABEL,
@@ -234,7 +234,7 @@ export default function FuelIssueFormPage() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-3">
         <BackLink to="/fuel/issues" label="Fuel issues" />
-        <h1 className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit fuel issue' : 'Issue fuel'}</h1>
+        <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{isEdit ? 'Edit fuel issue' : 'Issue fuel'}</PageTitle>
       </div>
 
       <Card>
@@ -304,24 +304,16 @@ export default function FuelIssueFormPage() {
           )}
 
           {!isEdit && form.source === 'SITE_STOCK' && selectedAsset && storable && stock && (
-            <div className="mb-3 grid gap-4 rounded border border-steel-200 bg-steel-50 px-4 py-3 sm:grid-cols-3">
-              <div>
-                <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">
-                  {fuelType} at {siteNames[siteId] ?? 'this site'}
-                </p>
-                <p className={`mt-1 text-lg font-semibold tabular-nums ${stock.quantityOnHand > 0 ? 'text-steel-900' : 'text-danger-600'}`}>
-                  {formatLitres(stock.quantityOnHand)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">Avg. cost / L</p>
-                <p className="mt-1 text-lg font-semibold text-steel-900 tabular-nums">{stock.quantityOnHand > 0 ? breakable(formatCurrency(stock.averageCost)) : '—'}</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold tracking-wide text-steel-500 uppercase">In transit</p>
-                <p className="mt-1 text-lg font-semibold text-steel-500 tabular-nums">{formatLitres(stock.inTransitQuantity)}</p>
-              </div>
-            </div>
+            <SummaryTiles className="mb-3">
+              <SummaryTile
+                surface="bg-steel-50"
+                label={`${fuelType} at ${siteNames[siteId] ?? 'this site'}`}
+                value={formatLitres(stock.quantityOnHand)}
+                tone={stock.quantityOnHand > 0 ? 'text-steel-900' : 'text-danger-600'}
+              />
+              <SummaryTile surface="bg-steel-50" label="Avg. cost / L" value={stock.quantityOnHand > 0 ? formatCurrency(stock.averageCost) : '—'} />
+              <SummaryTile surface="bg-steel-50" label="In transit" value={formatLitres(stock.inTransitQuantity)} tone="text-steel-500" />
+            </SummaryTiles>
           )}
 
           <div className="grid gap-x-4 sm:grid-cols-2">

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { tyresApi } from '../../api/client';
-import { Alert, Badge, Button, Card, Field, Select, Spinner, BackLink } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Select, Spinner, BackLink, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import Can from '../../components/Can';
 import ReportTable from '../../components/ReportTable';
 import { AddSparesForm, FitForm, TyreActionForm, useAssets } from '../../components/tyres/TyreForms';
 import { AXLE_OPTIONS, assetPath, assetTyresPath, formatCurrency, formatNumber, formatRunTotals, formatStamp, formatWhen, meterUnit } from '../../config/tyres';
+import { X } from 'lucide-react';
 
 const PRESETS = [
   { label: '4 tyres', axles: [2, 2] },
@@ -48,7 +49,7 @@ function AxleEditor({ initial, onCancel, onSave, saving, error }) {
             </div>
             {axles.length > 1 && (
               <button type="button" aria-label={`Remove axle ${index + 1}`} className="mb-5 px-1 text-steel-500 hover:text-danger-600" onClick={() => setAxles((all) => all.filter((_, i) => i !== index))}>
-                ✕
+                <X aria-hidden="true" className="size-4" />
               </button>
             )}
           </div>
@@ -56,7 +57,7 @@ function AxleEditor({ initial, onCancel, onSave, saving, error }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button size="sm" variant="secondary" disabled={axles.length >= 8} onClick={() => setAxles((all) => [...all, 2])}>
-          + Add axle
+          Add axle
         </Button>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-steel-600">
@@ -164,6 +165,7 @@ export function SetupsView({ result }) {
     {
       key: 'asset',
       label: 'Vehicle / machine',
+      wrap: 'wide',
       sortable: true,
       sortValue: (r) => r.assetLabel ?? '',
       render: (r) => (
@@ -224,20 +226,16 @@ export function SetupsView({ result }) {
 
   return (
     <>
-      <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <SummaryTiles>
         {[
           ['Axles set', t.configured, 'vehicles & machines'],
           ['Axles not set', t.notConfigured, t.notConfigured ? 'have tyres, but no axles yet' : 'none'],
           ['Tyres fitted', t.tyresNeeded ? `${t.fitted} / ${t.tyresNeeded}` : t.fitted, 'fitted / positions'],
           ['Spare tyres', t.spares, 'in the Spare Tyre Store'],
         ].map(([label, value, hint]) => (
-          <div key={label} className="min-w-0 rounded border border-steel-200 bg-surface px-3 py-2.5">
-            <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-            <dd className="mt-0.5 text-lg font-semibold text-steel-900 tabular-nums">{value}</dd>
-            <dd className="text-xs text-steel-500">{hint}</dd>
-          </div>
+          <SummaryTile key={label} label={label} value={value} detail={hint} />
         ))}
-      </dl>
+      </SummaryTiles>
       <ReportTable
         title="Axle setups"
         subtitle={() => `${result.rows.length} ${result.rows.length === 1 ? 'vehicle or machine' : 'vehicles & machines'} with axles set or spare tyres · click one to open it`}
@@ -344,7 +342,7 @@ export default function VehicleTyresPage() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-xl font-semibold text-steel-900">Vehicle Tyres</h1>
+        <PageTitle className="text-xl font-semibold text-steel-900">Vehicle Tyres</PageTitle>
         <p className="mt-1 text-steel-500">Choose a vehicle or machine to set its axles and fit, take off or replace its tyres.</p>
       </div>
 
@@ -469,7 +467,7 @@ export default function VehicleTyresPage() {
             actions={
               <Can resource="TYRE" action="CREATE">
                 <Button size="sm" variant="secondary" onClick={() => setAddingSpares(true)}>
-                  + Add spare tyres
+                  Add spare tyres
                 </Button>
               </Can>
             }

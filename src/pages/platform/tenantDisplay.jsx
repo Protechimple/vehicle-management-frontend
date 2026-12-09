@@ -1,4 +1,5 @@
-import { Badge } from '../../components/ui';
+import { Badge, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
+import { ROUTE_ICONS } from '../../components/ui/icons';
 
 const STATUS_TONES = { active: 'success', suspended: 'danger', inactive: 'neutral' };
 
@@ -39,7 +40,7 @@ export function PageHeader({ title, description, actions, back }) {
       {back}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-steel-900">{title}</h1>
+          <PageTitle className="text-2xl font-semibold tracking-tight text-steel-900">{title}</PageTitle>
           {description && <p className="mt-1 text-sm text-steel-500">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -48,14 +49,12 @@ export function PageHeader({ title, description, actions, back }) {
   );
 }
 
-export function StatTile({ label, value, detail, icon }) {
+export function StatTile({ label, value, detail, icon: Icon }) {
   return (
     <div className="flex items-start gap-3 rounded border border-steel-200 bg-surface px-4 py-4">
-      {icon && (
+      {Icon && (
         <span className="flex size-10 shrink-0 items-center justify-center rounded bg-brand-50 text-brand-600">
-          <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d={icon} />
-          </svg>
+          <Icon aria-hidden="true" className="size-5" />
         </span>
       )}
       <div className="min-w-0">
@@ -67,26 +66,22 @@ export function StatTile({ label, value, detail, icon }) {
   );
 }
 
-// One row of small numbers inside a card, separated by thin rules.
+// A few small numbers inside a card, each in its own tile.
 export function MetricStrip({ items }) {
   return (
-    <dl className="grid grid-cols-2 divide-steel-100 sm:grid-cols-4 sm:divide-x">
+    <SummaryTiles className="">
       {items.map((item) => (
-        <div key={item.label} className="px-1 py-2 sm:px-4 sm:first:pl-0">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{item.label}</dt>
-          <dd className="mt-0.5 text-xl font-semibold text-steel-900 tabular-nums">{item.value}</dd>
-          {item.detail && <p className="text-xs text-steel-500">{item.detail}</p>}
-        </div>
+        <SummaryTile key={item.label} surface="bg-steel-50" label={item.label} value={item.value} detail={item.detail} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
 
 export const STAT_ICONS = {
-  organizations: 'M3 17V6l5-2v13M8 17V8l9 3v6M3 17h14M11 12.5h1.5M11 15h1.5M5 8h1M5 11h1M5 14h1',
-  users: 'M7.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM2.5 16c.5-2.6 2.5-4 5-4s4.5 1.4 5 4M13 4.2a2.5 2.5 0 0 1 0 4.6M14.5 12.3c1.6.5 2.7 1.7 3 3.7',
-  vehicles: 'M2.5 13V7.5h9V13M11.5 9.5h3l2.5 2.5V13M2.5 13h15M5.5 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM14 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
-  machinery: 'M3 14h9v-3H3v3ZM5 11V8h4l1 3M12 12l3-6 2 1-1.5 5M3.5 16.5h8',
+  organizations: ROUTE_ICONS['/platform/tenants'],
+  users: ROUTE_ICONS['/users'],
+  vehicles: ROUTE_ICONS['/vehicles'],
+  machinery: ROUTE_ICONS['/machinery'],
 };
 
 const dateTimeFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });

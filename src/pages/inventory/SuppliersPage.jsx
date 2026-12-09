@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { suppliersApi } from '../../api/client';
-import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters } from '../../components/ui';
+import { Alert, Badge, Button, Field, Input, Modal, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../../components/ui';
 import Can from '../../components/Can';
 import DeleteWordModal from '../../components/DeleteWordModal';
 import useLastValidPage from '../../hooks/useLastValidPage';
@@ -238,7 +238,7 @@ export default function SuppliersPage() {
   }
 
   const columns = [
-    { key: 'supplierName', label: 'Name' },
+    { key: 'supplierName', label: 'Name', wrap: true },
     { key: 'contactPerson', label: 'Contact', render: (s) => s.contactPerson ?? '—' },
     { key: 'phone', label: 'Phone', render: (s) => s.phone ?? '—' },
     { key: 'status', label: 'Status', render: (s) => <StatusBadge status={s.status} /> },
@@ -254,7 +254,7 @@ export default function SuppliersPage() {
                 className="font-semibold text-brand-600 hover:underline"
                 onClick={() => setFormState(s)}
               >
-                Edit
+                <ActionLabel>Edit</ActionLabel>
               </button>
             )}
           </Can>
@@ -265,7 +265,7 @@ export default function SuppliersPage() {
                 className="font-semibold text-danger-600 hover:underline"
                 onClick={() => setArchiving(s)}
               >
-                Delete
+                <ActionLabel>Delete</ActionLabel>
               </button>
             )}
           </Can>
@@ -290,7 +290,7 @@ export default function SuppliersPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Suppliers</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Suppliers</PageTitle>
           <p className="mt-1 text-steel-500">Who you buy inventory items from.</p>
         </div>
         <Can resource="SUPPLIER" action="CREATE">

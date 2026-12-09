@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { batteriesApi } from '../../api/client';
-import { Alert, Pagination, Select, Spinner, Table, FilterDate } from '../../components/ui';
+import { Alert, Pagination, Select, Spinner, Table, FilterDate, PageTitle, SummaryTiles, SummaryTile } from '../../components/ui';
 import PrintReportButton from '../../components/PrintReport';
 import { useAuth } from '../../context/AuthContext';
 import useSiteNames from '../../hooks/useSiteNames';
 import { formatCurrency, formatDateOnly, todayDateOnly } from '../../config/batteries';
-import { breakable } from '../../utils/amount';
 
 const ASSET_PAGE_SIZE = 20;
 
@@ -17,15 +16,11 @@ const count = (value, strong = false) =>
 
 function Summary({ items }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-steel-200 bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:grid-cols-4">
+    <SummaryTiles>
       {items.map(([label, value, detail]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold tracking-wide text-steel-500 uppercase">{label}</dt>
-          <dd className="mt-1 text-base font-semibold text-steel-900 tabular-nums sm:text-lg">{breakable(value)}</dd>
-          <dd className="mt-0.5 text-xs text-steel-500">{breakable(detail)}</dd>
-        </div>
+        <SummaryTile key={label} label={label} value={value} detail={detail} />
       ))}
-    </dl>
+    </SummaryTiles>
   );
 }
 
@@ -61,7 +56,7 @@ export default function BatteryReportsPage() {
   const spent = (r) => (r.purchaseCost ?? 0) + (r.repairCost ?? 0);
 
   const siteColumns = [
-    { key: 'site', label: 'Site', render: (r) => <span className={r.isTotal ? 'font-semibold text-steel-900' : 'whitespace-nowrap'}>{r.siteName ?? '—'}</span> },
+    { key: 'site', label: 'Site', wrap: true, render: (r) => <span className={r.isTotal ? 'font-semibold text-steel-900' : undefined}>{r.siteName ?? '—'}</span> },
     { key: 'purchased', label: 'Bought', align: 'right', render: (r) => count(r.purchased, r.isTotal) },
     { key: 'purchaseCost', label: 'Purchase cost', align: 'right', render: (r) => money(r.purchaseCost, r.isTotal) },
     { key: 'repairs', label: 'Repairs', align: 'right', render: (r) => count(r.repairs, r.isTotal) },
@@ -79,14 +74,15 @@ export default function BatteryReportsPage() {
     {
       key: 'asset',
       label: 'Vehicle / machine',
+      wrap: 'wide',
       render: (r) => (
-        <div className="flex flex-col whitespace-nowrap">
+        <div className="flex flex-col">
           <span className="font-semibold text-steel-900">{r.assetLabel}</span>
           <span className="text-xs text-steel-500">{r.assetKind}</span>
         </div>
       ),
     },
-    { key: 'site', label: 'Site', render: (r) => <span className="whitespace-nowrap">{r.siteName ?? '—'}</span> },
+    { key: 'site', label: 'Site', wrap: true, render: (r) => r.siteName ?? '—' },
     {
       key: 'fittedNow',
       label: 'Fitted now',
@@ -177,7 +173,7 @@ export default function BatteryReportsPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
         <div>
-          <h1 className="text-xl font-semibold text-steel-900">Battery Reports</h1>
+          <PageTitle className="text-xl font-semibold text-steel-900">Battery Reports</PageTitle>
           <p className="mt-1 text-steel-500">What batteries cost each site, and how batteries changed on each vehicle and machine.</p>
         </div>
         <PrintReportButton buildReport={buildPrintReport} onError={setError} />
