@@ -1,18 +1,20 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { RoleBadge, Button } from '../components/ui';
 import BrandingButton from '../components/BrandingButton';
 import ThemeToggle from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
+import { initialsOf } from '../utils/initials';
 import { Menu } from 'lucide-react';
 
+// The header carries the organization's branding and a link to My profile, nothing else: the role badge sits in the
+// sidebar's user card and Sign out on the My profile page.
 // On phones (below `sm`) the theme toggle and branding button live in the
 // sidebar drawer instead, so the organization name and title get the room.
 // The dashboard title sits centred only from `xl` up: on narrower headers (tablets, and laptops with the sidebar
-// open) the profile and Sign out need that room and used to cover it, so there it shows under the organization name.
+// open) the profile link needs that room and used to cover it, so there it shows under the organization name.
 export default function Header({ onToggleSidebar }) {
-  const { user, organization, logOut } = useAuth();
+  const { user, organization } = useAuth();
   const { branding, logoUrl } = useBranding();
 
   const organizationName = organization?.organizationName;
@@ -51,21 +53,21 @@ export default function Header({ onToggleSidebar }) {
           <img
             src={logoUrl}
             alt={`${organizationName ?? 'Organization'} logo`}
-            className="h-8 max-w-16 shrink-0 object-contain sm:h-10 sm:max-w-36 dark:rounded dark:bg-white dark:p-0.5"
+            className="h-7 max-w-14 shrink-0 object-contain sm:h-10 sm:max-w-36 dark:rounded dark:bg-white dark:p-0.5"
           />
         )}
 
         <div className="min-w-0 leading-tight">
           <p
             title={organizationName}
-            className="line-clamp-2 text-base font-bold tracking-tight wrap-break-word text-steel-900 sm:block sm:truncate sm:text-xl"
+            className="line-clamp-2 text-[0.9375rem] font-bold tracking-tight wrap-break-word text-steel-900 sm:block sm:truncate sm:text-xl"
           >
             {organizationName}
           </p>
           {title && (
             <p
               title={title}
-              className="mt-0.5 line-clamp-2 text-xs font-semibold wrap-break-word text-orange-600 sm:mt-0 sm:block sm:truncate xl:hidden dark:text-orange-400"
+              className="mt-0.5 line-clamp-2 text-[0.6875rem] font-semibold wrap-break-word text-orange-600 sm:mt-0 sm:block sm:truncate xl:hidden dark:text-orange-400"
             >
               {title}
             </p>
@@ -97,12 +99,15 @@ export default function Header({ onToggleSidebar }) {
           <p className="max-w-48 truncate text-xs text-steel-500">{user?.email}</p>
         </Link>
 
-        <RoleBadge role={user?.role} />
-
-        {/* The icon gives way on the narrowest phones, where the organization name needs the room. */}
-        <Button variant="secondary" size="sm" onClick={logOut} className="whitespace-nowrap max-[359px]:[&>svg]:hidden">
-          Sign out
-        </Button>
+        {/* Phones: just the initials, so the organization name and title keep the width. */}
+        <Link
+          to="/profile"
+          title="My profile"
+          aria-label="My profile"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white transition-opacity hover:opacity-90 sm:hidden"
+        >
+          {initialsOf(user?.name)}
+        </Link>
       </div>
     </header>
   );

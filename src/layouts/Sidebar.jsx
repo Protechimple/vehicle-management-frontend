@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import BrandingButton from '../components/BrandingButton';
 import ThemeToggle from '../components/ThemeToggle';
 import { ROUTE_ICONS, SECTION_ICONS } from '../components/ui/icons';
+import { RoleBadge } from '../components/ui';
+import { initialsOf } from '../utils/initials';
 import { ChevronDown, Truck } from 'lucide-react';
 
 const linkClasses = ({ isActive }) =>
@@ -137,6 +139,17 @@ const NAV_SECTIONS = [
     ],
   },
   {
+    title: 'Driver Management',
+    paths: ['/drivers'],
+    links: [
+      { to: '/drivers', end: true, label: 'Drivers', anyOf: VIEW('DRIVER') },
+      { to: '/drivers/assignments', label: 'Driver Assignments', anyOf: VIEW('DRIVER') },
+      { to: '/drivers/attendance', label: 'Attendance', anyOf: VIEW('DRIVER') },
+      { to: '/drivers/salary', label: 'Salary & Advances', anyOf: [['DRIVER', 'SALARY']] },
+      { to: '/drivers/reports', label: 'Driver Reports', allOf: [['DRIVER', 'READ'], ['REPORTS', 'VIEW']] },
+    ],
+  },
+  {
     title: 'Inventory',
     paths: ['/inventory'],
     links: [
@@ -171,7 +184,7 @@ const NAV_SECTIONS = [
 ];
 
 export default function Sidebar({ open, onNavigate }) {
-  const { role, can } = useAuth();
+  const { user, role, can } = useAuth();
   const allowed = (link) =>
     (!link.roles || link.roles.includes(role)) &&
     (!link.anyOf || link.anyOf.some(([resource, action]) => can(resource, action))) &&
@@ -227,6 +240,33 @@ export default function Sidebar({ open, onNavigate }) {
           </NavSection>
         ))}
       </nav>
+
+      {/* Who is signed in and as what. The role badge lives here rather than in the header, and the card opens
+          My profile, where Sign out is — for every role, on phones too. */}
+      <div className="sticky bottom-0 mt-auto border-t border-white/10 bg-brand-900 p-2.5">
+        <NavLink
+          to="/profile"
+          title="My profile"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            [
+              'flex items-center gap-2.5 rounded px-2.5 py-2 transition-colors',
+              isActive ? 'bg-white/10' : 'hover:bg-white/10',
+            ].join(' ')
+          }
+        >
+          <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white"
+          >
+            {initialsOf(user?.name)}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+            <span className="w-full truncate text-sm font-semibold text-white">{user?.name}</span>
+            <RoleBadge role={role} />
+          </span>
+        </NavLink>
+      </div>
     </aside>
   );
 }

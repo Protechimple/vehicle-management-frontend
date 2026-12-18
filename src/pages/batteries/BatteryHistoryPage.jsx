@@ -169,7 +169,7 @@ export default function BatteryHistoryPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Battery History</PageTitle>
           <p className="mt-1 text-steel-500">Everything that happened to your batteries, newest first. Leave the dates empty to see all.</p>

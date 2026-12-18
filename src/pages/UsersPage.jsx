@@ -528,7 +528,7 @@ export default function UsersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="flex flex-wrap items-end justify-between gap-3 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Organization users</PageTitle>
           <p className="mt-1 text-steel-500">The Site Managers, Supervisors and Inventory Supervisors who sign in to work at your sites.</p>

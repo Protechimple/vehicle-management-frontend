@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { listAll, tyresApi } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, AddSparesForm, TyreActionForm, TyreStatusBadge, TyreWhere, actionsFor } from '../../components/tyres/TyreForms';
@@ -17,26 +17,6 @@ const EMPTY = {
   remould: 'No tyres are away for remoulding.',
   scrapped: 'No tyres have been scrapped.',
 };
-
-function StoreTabs({ active, counts, onChange }) {
-  return (
-    <div className="relative mb-3 flex gap-1 overflow-x-auto border-b border-steel-200" role="tablist">
-      {TYRE_STATUSES.map((tab) => (
-        <button
-          key={tab.value}
-          type="button"
-          role="tab"
-          aria-selected={active === tab.value}
-          onClick={() => onChange(tab.value)}
-          className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${active === tab.value ? 'border-brand-600 text-brand-700' : 'border-transparent text-steel-500 hover:text-steel-800'}`}
-        >
-          {tab.label}
-          {counts && <span className="ml-1.5 rounded-full bg-steel-100 px-2 py-0.5 text-xs text-steel-600 tabular-nums">{counts[tab.value] ?? 0}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // The small line under a tyre's total cost: the repairs included in it.
 function costNotes(t) {
@@ -209,7 +189,7 @@ export default function TyreStoresPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Tyre Stores</PageTitle>
           <p className="mt-1 text-steel-500">Every tyre and where it is.</p>
@@ -237,7 +217,12 @@ export default function TyreStoresPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <StoreTabs active={filters.status} counts={summary?.counts} onChange={(status) => setFilter('status', status)} />
+      <Tabs
+        tabs={TYRE_STATUSES.map((t) => ({ value: t.value, label: t.label, count: summary?.counts ? (summary.counts[t.value] ?? 0) : null }))}
+        active={filters.status}
+        onChange={(status) => setFilter('status', status)}
+        className="mb-3"
+      />
 
       <FilterBar
         base="mb-3 grid gap-3"

@@ -5,7 +5,6 @@ import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, Filter
 import Can from '../components/Can';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
-import AssetPhoto from '../components/AssetPhoto';
 import { DOCUMENT_LABELS } from '../config/assetDocuments';
 
 const STATUS_OPTIONS = [
@@ -86,19 +85,6 @@ export default function VehiclesListPage() {
   const [sortField, sortDirection] = filters.sort.split(':');
 
   const columns = [
-    {
-      key: 'photo',
-      label: '',
-      render: (v) => (
-        <AssetPhoto
-          assetType="VEHICLE"
-          assetId={v.assetId}
-          photoId={v.coverPhotoId}
-          alt={v.registrationNumber}
-          className="size-10 rounded"
-        />
-      ),
-    },
     { key: 'assetId', label: 'Asset ID', sortable: true },
     {
       key: 'registrationNumber',
@@ -146,7 +132,7 @@ export default function VehiclesListPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 page-head">
         <div>
           <PageTitle className="flex items-center gap-2 text-xl font-semibold text-steel-900">
             Vehicles

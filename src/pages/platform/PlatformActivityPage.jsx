@@ -57,6 +57,9 @@ export default function PlatformActivityPage() {
             tabs={CATEGORY_TABS}
             active={filters.category}
             onChange={(category) => setFilters((f) => ({ ...f, category, page: 1 }))}
+            sticky={false}
+            surface
+            className="min-w-0"
           />
           <div className="md:w-72">
             <Select

@@ -68,7 +68,7 @@ export default function TyreDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 page-head">
         <div>
           <BackLink to="/tyres/stores" label="Tyre Stores" />
           <PageTitle className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-steel-900">

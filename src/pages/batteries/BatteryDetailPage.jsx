@@ -198,7 +198,7 @@ export default function BatteryDetailPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <BackLink to="/batteries" label="Batteries" />
-      <div className="mt-1 mb-1 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mt-1 mb-1 flex flex-wrap items-center justify-between gap-3 page-head">
         <div className="flex flex-wrap items-center gap-3">
           <PageTitle className="text-xl font-semibold text-steel-900">{battery.batteryCode}</PageTitle>
           <BatteryStatusBadge status={battery.status} />

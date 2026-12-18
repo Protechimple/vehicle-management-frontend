@@ -50,6 +50,13 @@ import BatteriesPage from './pages/batteries/BatteriesPage';
 import AddBatteriesPage from './pages/batteries/AddBatteriesPage';
 import BatteryHistoryPage from './pages/batteries/BatteryHistoryPage';
 import BatteryDetailPage from './pages/batteries/BatteryDetailPage';
+import DriversPage from './pages/drivers/DriversPage';
+import DriverFormPage from './pages/drivers/DriverFormPage';
+import DriverDetailPage from './pages/drivers/DriverDetailPage';
+import DriverAssignmentsPage from './pages/drivers/DriverAssignmentsPage';
+import DriverAttendancePage from './pages/drivers/DriverAttendancePage';
+import DriverSalaryPage from './pages/drivers/DriverSalaryPage';
+import DriverReportsPage from './pages/drivers/DriverReportsPage';
 import BatteryReportsPage from './pages/batteries/BatteryReportsPage';
 import CentringCatalogPage from './pages/centring/CentringCatalogPage';
 import CentringMovementsPage from './pages/centring/CentringMovementsPage';
@@ -283,6 +290,15 @@ export default function App() {
         />
         <Route path="/centring/stock" element={<ProtectedRoute anyOf={[['CENTRING', 'READ']]}><CentringStockPage /></ProtectedRoute>} />
         <Route path="/centring/reports" element={<ProtectedRoute allOf={[['CENTRING', 'VIEW_COST']]}><CentringReportsPage /></ProtectedRoute>} />
+
+        <Route path="/drivers" element={<ProtectedRoute anyOf={[['DRIVER', 'READ']]}><DriversPage /></ProtectedRoute>} />
+        <Route path="/drivers/new" element={<ProtectedRoute anyOf={[['DRIVER', 'CREATE']]}><DriverFormPage /></ProtectedRoute>} />
+        <Route path="/drivers/assignments" element={<ProtectedRoute anyOf={[['DRIVER', 'READ']]}><DriverAssignmentsPage /></ProtectedRoute>} />
+        <Route path="/drivers/attendance" element={<ProtectedRoute anyOf={[['DRIVER', 'READ']]}><DriverAttendancePage /></ProtectedRoute>} />
+        <Route path="/drivers/salary" element={<ProtectedRoute anyOf={[['DRIVER', 'SALARY']]}><DriverSalaryPage /></ProtectedRoute>} />
+        <Route path="/drivers/reports" element={<ProtectedRoute allOf={[['DRIVER', 'READ'], ['REPORTS', 'VIEW']]}><DriverReportsPage /></ProtectedRoute>} />
+        <Route path="/drivers/:id" element={<ProtectedRoute anyOf={[['DRIVER', 'READ']]}><DriverDetailPage /></ProtectedRoute>} />
+        <Route path="/drivers/:id/edit" element={<ProtectedRoute anyOf={[['DRIVER', 'UPDATE']]}><DriverFormPage /></ProtectedRoute>} />
 
         <Route path="/forbidden" element={<ForbiddenPage />} />
       </Route>

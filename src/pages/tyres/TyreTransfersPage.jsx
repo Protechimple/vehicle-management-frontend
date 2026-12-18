@@ -89,7 +89,7 @@ export default function TyreTransfersPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Tyre Transfers</PageTitle>
           <p className="mt-1 text-steel-500">Tyres are used only at their own site. Move tyres from one site's stores to another here.</p>

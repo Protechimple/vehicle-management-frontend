@@ -295,7 +295,7 @@ export default function SitesPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Sites</PageTitle>
           <p className="mt-1 text-steel-500">Locations a vehicle or machine can be assigned to.</p>
