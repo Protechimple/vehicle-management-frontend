@@ -161,14 +161,51 @@
 }
 
 /* A table wider than its box scrolls inside it. A soft shadow on the edge that has more columns hidden behind it
-   tells you to swipe; once you reach that end the shadow is covered. Nothing shows when the table fits. */
+   tells you to swipe; once you reach that end the shadow is covered. Nothing shows when the table fits.
+   It paints the box's own background, white by default; a box on the page background sets --scroll-bg to match. */
 @utility scroll-shadow-x {
   background:
-    linear-gradient(to right, var(--color-surface) 30%, transparent) left center / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--color-surface) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-bg, var(--color-surface)) 40%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-bg, var(--color-surface)) 40%, transparent) right center / 2.5rem 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, var(--scroll-shadow), transparent) left center / 0.875rem 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, var(--scroll-shadow), transparent) right center / 0.875rem 100% no-repeat scroll,
-    var(--color-surface);
+    var(--scroll-bg, var(--color-surface));
+}
+
+/* Buttons in a group share the width evenly on phones, so two or more buttons fill their rows instead of wrapping
+   ragged and hanging off the right edge. A group of one keeps its own size and place. Buttons inside a
+   `display: contents` wrapper (permission wrappers) count as the group's own. */
+@utility action-row {
+  @media (width < 40rem) {
+    &:is(:has(> :nth-child(2)), :has(> .contents > :nth-child(2))) {
+      width: 100%;
+    }
+
+    & > :is(a, button),
+    & > .contents > :is(a, button) {
+      flex: 1 1 auto;
+    }
+  }
+}
+
+/* A page's title row: the title on the left, its action buttons on the right (under the title when they don't fit).
+   On phones the buttons follow action-row. */
+@utility page-head {
+  & > :not(:first-child) {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+
+  @media (width < 40rem) {
+    & > :not(:first-child):is(:has(> :nth-child(2)), :has(> .contents > :nth-child(2))) {
+      width: 100%;
+    }
+
+    & > :not(:first-child) > :is(a, button),
+    & > :not(:first-child) > .contents > :is(a, button) {
+      flex: 1 1 auto;
+    }
+  }
 }
 
 /* Print / Download: while a report is printing (class set by PrintReport), print only the report, on white.

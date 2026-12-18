@@ -105,6 +105,8 @@ export default function CentringEntryFormPage() {
     setForm((f) => (type === 'dispatch' ? { ...f, fromSiteId: f.fromSiteId || only } : { ...f, siteId: f.siteId || only }));
   }, [sites, type]);
 
+  // A stock count is compared with the store as it stood on the count's date, so that is what "System shows".
+  const asOf = counting && form.entryDate ? form.entryDate : '';
   useEffect(() => {
     if (!source) {
       setStock(null);
@@ -113,13 +115,13 @@ export default function CentringEntryFormPage() {
     let cancelled = false;
     setStock(null);
     centringApi
-      .stock({ siteId: source })
+      .stock({ siteId: source, ...(asOf ? { asOf } : {}) })
       .then((r) => !cancelled && setStock(new Map(r.data.items.map((i) => [String(i.id), i.sites[0]?.available ?? i.sites[0]?.quantity ?? 0]))))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
     };
-  }, [source]);
+  }, [source, asOf]);
 
   const itemById = useMemo(() => new Map((items ?? []).map((i) => [String(i.id), i])), [items]);
   const choosable = useMemo(() => {

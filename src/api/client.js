@@ -637,6 +637,39 @@ export const centringApi = {
   deleteEntry: (id, confirmation) => api.delete(`/centring/entries/${id}`, { confirmation }),
 };
 
+export const driversApi = {
+  list: (params) => api.get(`/drivers${toQueryString(params)}`),
+  get: (id) => api.get(`/drivers/${id}`),
+  create: (payload) => api.post('/drivers', payload),
+  update: (id, payload) => api.put(`/drivers/${id}`, payload),
+  markLeft: (id, payload) => api.post(`/drivers/${id}/left`, payload),
+  rejoin: (id) => api.post(`/drivers/${id}/rejoin`),
+  remove: (id, confirmation) => api.delete(`/drivers/${id}`, { confirmation }),
+
+  listAssignments: (params) => api.get(`/drivers/assignments${toQueryString(params)}`),
+  assign: (payload) => api.post('/drivers/assignments', payload),
+  endAssignment: (id, payload) => api.post(`/drivers/assignments/${id}/end`, payload),
+  removeAssignment: (id, confirmation) => api.delete(`/drivers/assignments/${id}`, { confirmation }),
+
+  attendanceDay: (params) => api.get(`/drivers/attendance/day${toQueryString(params)}`),
+  saveAttendanceDay: (payload) => api.put('/drivers/attendance/day', payload),
+  attendanceRegister: (params) => api.get(`/drivers/attendance/register${toQueryString(params)}`),
+  saveAttendanceMonth: (payload) => api.put('/drivers/attendance/month', payload),
+
+  salarySheet: (params) => api.get(`/drivers/salary/sheet${toQueryString(params)}`),
+  listPayments: (params) => api.get(`/drivers/salary/payments${toQueryString(params)}`),
+  pay: (payload) => api.post('/drivers/salary/payments', payload),
+  removePayment: (id, confirmation) => api.delete(`/drivers/salary/payments/${id}`, { confirmation }),
+
+  listAdvances: (params) => api.get(`/drivers/advances${toQueryString(params)}`),
+  createAdvance: (payload) => api.post('/drivers/advances', payload),
+  updateAdvance: (id, payload) => api.put(`/drivers/advances/${id}`, payload),
+  removeAdvance: (id, confirmation) => api.delete(`/drivers/advances/${id}`, { confirmation }),
+  advanceRepayments: (id) => api.get(`/drivers/advances/${id}/repayments`),
+
+  reports: (params) => api.get(`/drivers/reports${toQueryString(params)}`),
+};
+
 export const batteriesApi = {
   list: (params) => api.get(`/batteries${toQueryString(params)}`),
   summary: (params) => api.get(`/batteries/summary${toQueryString(params)}`),

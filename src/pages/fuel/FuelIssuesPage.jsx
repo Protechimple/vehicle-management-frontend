@@ -248,7 +248,7 @@ export default function FuelIssuesPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Fuel Issues</PageTitle>
           <p className="mt-1 text-steel-500">Fuel filled into each vehicle and machine — from site stock or directly at a pump.</p>

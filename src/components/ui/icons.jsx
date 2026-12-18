@@ -79,6 +79,13 @@ import {
   Warehouse,
   Wrench,
   Activity,
+  IdCard,
+  SteeringWheel,
+  CalendarDays,
+  Wallet,
+  UserX,
+  UserRoundCheck,
+  HandCoins,
 } from 'lucide-react';
 
 // Sidebar sections.
@@ -91,6 +98,7 @@ export const SECTION_ICONS = {
   Tyres: CircleDot,
   Batteries: BatteryCharging,
   'Centring Inventory': Layers,
+  'Driver Management': IdCard,
   Inventory: Package,
   Team: Users,
   Administration: Settings,
@@ -145,6 +153,12 @@ export const ROUTE_ICONS = {
   '/centring/reports': ChartColumn,
   '/centring': ArrowLeftRight,
 
+  '/drivers': IdCard,
+  '/drivers/assignments': SteeringWheel,
+  '/drivers/attendance': CalendarDays,
+  '/drivers/salary': Wallet,
+  '/drivers/reports': ChartColumn,
+
   '/inventory/catalog': BookOpen,
   '/inventory/movements': ArrowLeftRight,
   '/inventory/purchases': ShoppingCart,
@@ -181,7 +195,7 @@ const CREATE = /^(add|create|new|record|issue|buy|purchase)\b/;
 const ACTION_RULES = [
   [/^(cancel|close|keep|keep it|discard|no|not now|back|show all.*|view all|clear filters?)$/, null],
   [/^back to\b/, ArrowLeft],
-  [/\bhistory$/, History],
+  [/\bhistory$|^repayments$/, History],
   [/^sign out|^log out/, LogOut],
   [/^sign in|^log in/, LogIn],
   [/^close po\b/, Lock],
@@ -202,6 +216,12 @@ const ACTION_RULES = [
   [/^(return|reverse|back (from|in))\b/, Undo2],
   [/^restore\b|^reset\b/, RotateCcw],
   [/^(activate|reactivate)\b/, Power],
+  [/^mark (as )?left\b/, UserX],
+  [/^mark (as )?working\b/, UserRoundCheck],
+  [/^(give|record) advance\b/, HandCoins],
+  [/^pay\b/, Wallet],
+  [/^assign\b/, SteeringWheel],
+  [/^end\b/, CircleX],
   [/^(deactivate|suspend)\b/, Ban],
   [/^archive\b/, Archive],
   [/^(try again|retry|check again|refresh|reload)\b/, RotateCw],

@@ -21,11 +21,11 @@ export default function VehicleImportPage() {
       api={vehiclesApi}
       noun={{ one: 'vehicle', many: 'vehicles' }}
       title="Import vehicles from Excel"
-      intro="Add many vehicles at once. Nothing is saved until every row is valid. Documents and photos are added on each vehicle’s page afterwards."
+      intro="Add many vehicles at once. Nothing is saved until every row is valid. Documents are added on each vehicle’s page afterwards."
       templateHint="It lists every vehicle field, with dropdowns for Type, Fuel type and Site. Required columns are marked * and the Instructions sheet explains each one."
       columns={COLUMNS}
       backLink={{ to: '/vehicles', label: 'All vehicles' }}
-      success={{ to: '/vehicles?docsMissing=true', linkText: 'Go to vehicles', after: 'to upload their RC and photos.' }}
+      success={{ to: '/vehicles?docsMissing=true', linkText: 'Go to vehicles', after: 'to upload their RC.' }}
     />
   );
 }

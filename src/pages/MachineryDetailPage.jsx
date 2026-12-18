@@ -6,8 +6,6 @@ import Can from '../components/Can';
 import DeleteWordModal from '../components/DeleteWordModal';
 import AssetDocumentsCard from '../components/AssetDocumentsCard';
 import AssetCostCard from '../components/AssetCostCard';
-import AssetPhotosCard from '../components/AssetPhotosCard';
-import AssetPhoto from '../components/AssetPhoto';
 import { ROUTE_ICONS } from '../components/ui/icons';
 
 function Detail({ label, children }) {
@@ -103,22 +101,13 @@ export default function MachineryDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
-        <div className="flex items-start gap-3">
-          <AssetPhoto
-            assetType="MACHINERY"
-            assetId={machine.assetId}
-            photoId={machine.coverPhotoId}
-            alt={machine.rcpl}
-            className="mt-1 size-16 shrink-0 rounded border border-steel-200"
-          />
-          <div>
-            <BackLink to="/machinery" label="All machinery" />
-            <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{machine.rcpl}</PageTitle>
-            <div className="mt-1 flex items-center gap-1.5">
-              <Badge tone={machine.status === 'archived' ? 'neutral' : 'success'}>{machine.status}</Badge>
-              {machine.isServiceDue && <Badge tone="warning">Service due</Badge>}
-            </div>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 page-head">
+        <div>
+          <BackLink to="/machinery" label="All machinery" />
+          <PageTitle className="mt-1 text-xl font-semibold text-steel-900">{machine.rcpl}</PageTitle>
+          <div className="mt-1 flex items-center gap-1.5">
+            <Badge tone={machine.status === 'archived' ? 'neutral' : 'success'}>{machine.status}</Badge>
+            {machine.isServiceDue && <Badge tone="warning">Service due</Badge>}
           </div>
         </div>
 
@@ -189,7 +178,6 @@ export default function MachineryDetailPage() {
       </Card>
 
       <Can resource="DOCUMENT" action="READ">
-        <AssetPhotosCard assetType="MACHINERY" assetId={machine.assetId} onChange={load} />
         <AssetDocumentsCard assetType="MACHINERY" assetId={machine.assetId} />
       </Can>
 

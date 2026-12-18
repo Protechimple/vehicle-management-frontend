@@ -16,11 +16,11 @@ export default function MachineryImportPage() {
       api={machineryApi}
       noun={{ one: 'machine', many: 'machines' }}
       title="Import machinery from Excel"
-      intro="Add many machines at once. Nothing is saved until every row is valid. Documents and photos are added on each machine’s page afterwards."
+      intro="Add many machines at once. Nothing is saved until every row is valid. Documents are added on each machine’s page afterwards."
       templateHint="It lists every machinery field, with dropdowns for Fuel type and Site. Required columns are marked * and the Instructions sheet explains each one."
       columns={COLUMNS}
       backLink={{ to: '/machinery', label: 'All machinery' }}
-      success={{ to: '/machinery', linkText: 'Go to machinery', after: 'to add documents and photos.' }}
+      success={{ to: '/machinery', linkText: 'Go to machinery', after: 'to add documents.' }}
     />
   );
 }

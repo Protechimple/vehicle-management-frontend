@@ -104,7 +104,7 @@ export default function AccessPage() {
         </p>
       </div>
 
-      <Tabs tabs={data.roles.map((r) => ({ value: r.role, label: r.label }))} active={role} onChange={switchRole} />
+      <Tabs tabs={data.roles.map((r) => ({ value: r.role, label: r.label }))} active={role} onChange={switchRole} sticky={false} />
 
       <p className="mb-3 text-sm text-steel-500">{ROLE_HINTS[role]}</p>
 

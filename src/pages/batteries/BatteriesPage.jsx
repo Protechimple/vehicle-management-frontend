@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { batteriesApi, listAll } from '../../api/client';
-import { Alert, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
+import { Alert, Button, Input, Pagination, Select, Spinner, Table, Tabs, FilterBar, countActiveFilters, resetFilters, PageTitle } from '../../components/ui';
 import Can from '../../components/Can';
 import PrintReportButton from '../../components/PrintReport';
 import { ACTIONS, BatteryForm, BatteryStatusBadge, actionsFor } from '../../components/batteries/BatteryForms';
@@ -18,26 +18,10 @@ const EMPTY = {
   scrapped: 'No batteries have been scrapped.',
 };
 
-function StatusTabs({ active, counts, onChange }) {
+// "All" first, then one tab per status, each with how many batteries it holds.
+function statusTabs(counts) {
   const total = counts ? Object.values(counts).reduce((t, n) => t + n, 0) : null;
-  const tabs = [{ value: '', label: 'All', count: total }, ...BATTERY_STATUSES.map((s) => ({ ...s, count: counts?.[s.value] }))];
-  return (
-    <div className="mb-4 flex flex-wrap gap-1.5 border-b border-steel-200" role="tablist">
-      {tabs.map((tab) => (
-        <button
-          key={tab.value || 'all'}
-          type="button"
-          role="tab"
-          aria-selected={active === tab.value}
-          onClick={() => onChange(tab.value)}
-          className={`-mb-px border-b-2 px-3.5 py-2 text-sm font-semibold transition-colors ${active === tab.value ? 'border-brand-600 text-brand-700' : 'border-transparent text-steel-500 hover:text-steel-800'}`}
-        >
-          {tab.label}
-          {tab.count != null && <span className="ml-1.5 rounded-full bg-steel-100 px-2 py-0.5 text-xs text-steel-600 tabular-nums">{tab.count}</span>}
-        </button>
-      ))}
-    </div>
-  );
+  return [{ value: '', label: 'All', count: total }, ...BATTERY_STATUSES.map((s) => ({ value: s.value, label: s.label, count: counts?.[s.value] }))];
 }
 
 function WhereNow({ row }) {
@@ -181,7 +165,7 @@ export default function BatteriesPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 page-head">
         <div>
           <PageTitle className="text-xl font-semibold text-steel-900">Batteries</PageTitle>
           <p className="mt-1 text-steel-500">Every battery and where it is. Use the button on a row to fit, change, repair or scrap it.</p>
@@ -199,7 +183,7 @@ export default function BatteriesPage() {
       <Alert tone="success">{notice}</Alert>
       <Alert tone="error">{error}</Alert>
 
-      <StatusTabs active={filters.status} counts={counts} onChange={(status) => setFilter('status', status)} />
+      <Tabs tabs={statusTabs(counts)} active={filters.status} onChange={(status) => setFilter('status', status)} />
 
       {filters.warranty && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

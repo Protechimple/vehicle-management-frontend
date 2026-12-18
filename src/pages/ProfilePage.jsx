@@ -5,19 +5,11 @@ import { OwnPasswordForm, OwnProfileForm } from '../components/profile/AccountFo
 import { roleLabel } from '../config/permissions';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
+import { initialsOf } from '../utils/initials';
 
 function formatDate(value) {
   if (!value) return 'Never';
   return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-}
-
-function initialsOf(name = '') {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('');
 }
 
 function Detail({ label, children }) {
@@ -32,7 +24,7 @@ function Detail({ label, children }) {
 // The signed-in person's own account. The Admin can change their details and password here; everyone else sees what
 // their Admin has set up for them.
 export default function ProfilePage() {
-  const { user, organization, isAdmin, siteIds } = useAuth();
+  const { user, organization, isAdmin, siteIds, logOut } = useAuth();
   const siteNames = useSiteNames();
   const [account, setAccount] = useState(null);
   const [mode, setMode] = useState(null);
@@ -78,7 +70,13 @@ export default function ProfilePage() {
           <p className="truncate text-lg font-semibold text-steel-900">{shown.name}</p>
           <p className="truncate text-sm text-steel-500">{shown.email}</p>
         </div>
-        <RoleBadge role={shown.role} />
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+          <RoleBadge role={shown.role} />
+          {/* The only Sign out in the app — the header no longer carries one. */}
+          <Button variant="secondary" size="sm" onClick={logOut} className="whitespace-nowrap">
+            Sign out
+          </Button>
+        </div>
       </section>
 
       {mode === 'profile' ? (

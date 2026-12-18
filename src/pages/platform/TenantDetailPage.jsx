@@ -149,7 +149,7 @@ function ActivityLog({ tenantId }) {
   return (
     <Card title="Activity log" subtitle="Who did what in this organization" className={flushBody}>
       <div className="px-5 pt-3">
-        <Tabs tabs={ACTIVITY_TABS} active={filters.category} onChange={(category) => setFilters({ category, page: 1 })} />
+        <Tabs tabs={ACTIVITY_TABS} active={filters.category} onChange={(category) => setFilters({ category, page: 1 })} sticky={false} surface />
         <Alert tone="error">{error}</Alert>
       </div>
       {!result ? (

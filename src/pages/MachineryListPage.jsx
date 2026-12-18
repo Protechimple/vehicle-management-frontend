@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { machineryApi } from '../api/client';
 import { Alert, Badge, Button, Input, Pagination, Select, Spinner, Table, FilterBar, countActiveFilters, resetFilters, PageTitle, ActionLabel } from '../components/ui';
 import Can from '../components/Can';
-import AssetPhoto from '../components/AssetPhoto';
 import { useAuth } from '../context/AuthContext';
 import useSiteNames from '../hooks/useSiteNames';
 
@@ -70,19 +69,6 @@ export default function MachineryListPage() {
   const [sortField, sortDirection] = filters.sort.split(':');
 
   const columns = [
-    {
-      key: 'photo',
-      label: '',
-      render: (m) => (
-        <AssetPhoto
-          assetType="MACHINERY"
-          assetId={m.assetId}
-          photoId={m.coverPhotoId}
-          alt={m.rcpl}
-          className="size-10 rounded"
-        />
-      ),
-    },
     { key: 'assetId', label: 'Asset ID', sortable: true },
     { key: 'rcpl', label: 'RCPL', sortable: true },
     { key: 'name', label: 'Name', wrap: true, sortable: true, render: (m) => m.name ?? '—' },
@@ -118,7 +104,7 @@ export default function MachineryListPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 [&>:not(:first-child)]:ml-auto [&>:not(:first-child)]:justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5 page-head">
         <div>
           <PageTitle className="flex items-center gap-2 text-xl font-semibold text-steel-900">
             Machinery
